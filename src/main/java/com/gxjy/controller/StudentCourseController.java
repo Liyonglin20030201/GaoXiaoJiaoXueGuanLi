@@ -1,11 +1,6 @@
 package com.gxjy.controller;
 
-import com.gxjy.entity.Course;
-import com.gxjy.entity.CourseSelection;
-import com.gxjy.entity.Score;
-import com.gxjy.entity.Student;
-import com.gxjy.entity.TeachingMaterial;
-import com.gxjy.entity.User;
+import com.gxjy.entity.*;
 import com.gxjy.service.*;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -18,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -48,6 +44,15 @@ public class StudentCourseController {
 
     @Autowired
     private TeachingMaterialService teachingMaterialService;
+
+    @Autowired
+    private EvaluationService evaluationService;
+
+    @Autowired
+    private AcademicProgressService academicProgressService;
+
+    @Autowired
+    private DiscussionService discussionService;
 
     @GetMapping("/course/list")
     public String courseList(@RequestParam(defaultValue = "1") int page,
@@ -224,6 +229,314 @@ public class StudentCourseController {
                     
         } catch (Exception e) {
             logger.error("下载教学资料失败", e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    @GetMapping("/evaluation/pending")
+    public String pendingEvaluations(Model model,
+                                       org.springframework.security.core.Authentication authentication) {
+        String username = authentication.getName();
+        User user = userService.getByUsername(username);
+        Student student = studentService.getByUserId(user.getUserId());
+        
+        List<Evaluation> pendingEvaluations = evaluationService.getPendingEvaluationsByStudentId(student.getStudentId());
+        List<EvaluationItem> evaluationItems = evaluationService.getActiveEvaluationItems();
+        
+        model.addAttribute("pendingEvaluations", pendingEvaluations);
+        model.addAttribute("evaluationItems", evaluationItems);
+        model.addAttribute("pendingCount", evaluationService.countPendingEvaluations(student.getStudentId()));
+        
+        return "student/evaluation/pending";
+    }
+
+    @GetMapping("/evaluation/form/{evaluationId}")
+    public String evaluationForm(@PathVariable Integer evaluationId,
+                                  Model model,
+                                  org.springframework.security.core.Authentication authentication) {
+        String username = authentication.getName();
+        User user = userService.getByUsername(username);
+        Student student = studentService.getByUserId(user.getUserId());
+        
+        Evaluation evaluation = evaluationService.getEvaluationById(evaluationId);
+        if (evaluation == null || !evaluation.getStudentId().equals(student.getStudentId())) {
+            return "redirect:/student/evaluation/pending";
+        }
+        
+        if (evaluation.getStatus() != null && evaluation.getStatus() == 1) {
+            model.addAttribute("evaluation", evaluation);
+            model.addAttribute("results", evaluationService.getEvaluationResults(evaluationId));
+            return "student/evaluation/completed";
+        }
+        
+        List<EvaluationItem> evaluationItems = evaluationService.getActiveEvaluationItems();
+        
+        model.addAttribute("evaluation", evaluation);
+        model.addAttribute("evaluationItems", evaluationItems);
+        
+        return "student/evaluation/form";
+    }
+
+    @PostMapping("/evaluation/submit")
+    @ResponseBody
+    public Map<String, Object> submitEvaluation(@RequestParam Integer evaluationId,
+                                                  @RequestParam Map<String, Object> params,
+                                                  org.springframework.security.core.Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        
+        try {
+            String username = authentication.getName();
+            User user = userService.getByUsername(username);
+            Student student = studentService.getByUserId(user.getUserId());
+            
+            Evaluation evaluation = evaluationService.getEvaluationById(evaluationId);
+            if (evaluation == null || !evaluation.getStudentId().equals(student.getStudentId())) {
+                result.put("success", false);
+                result.put("message", "无权进行此评教");
+                return result;
+            }
+            
+            if (evaluation.getStatus() != null && evaluation.getStatus() == 1) {
+                result.put("success", false);
+                result.put("message", "评教已完成，不能重复提交");
+                return result;
+            }
+            
+            List<EvaluationItem> items = evaluationService.getActiveEvaluationItems();
+            java.util.List<Map<String, Object>> results = new java.util.ArrayList<>();
+            
+            for (EvaluationItem item : items) {
+                Map<String, Object> itemResult = new HashMap<>();
+                itemResult.put("itemId", item.getItemId());
+                
+                if ("SCORE".equals(item.getItemType())) {
+                    Object scoreObj = params.get("score_" + item.getItemId());
+                    Integer score = 0;
+                    if (scoreObj != null) {
+                        if (scoreObj instanceof String) {
+                            try {
+                                score = Integer.parseInt((String) scoreObj);
+                            } catch (Exception e) {
+                                score = 0;
+                            }
+                        } else if (scoreObj instanceof Number) {
+                            score = ((Number) scoreObj).intValue();
+                        }
+                    }
+                    itemResult.put("score", score);
+                } else {
+                    Object contentObj = params.get("text_" + item.getItemId());
+                    String content = contentObj != null ? contentObj.toString() : "";
+                    itemResult.put("textContent", content);
+                }
+                results.add(itemResult);
+            }
+            
+            boolean success = evaluationService.submitEvaluation(evaluationId, results);
+            if (success) {
+                result.put("success", true);
+                result.put("message", "评教提交成功");
+                logger.info("学生评教提交成功：studentId=" + student.getStudentId() + ", evaluationId=" + evaluationId);
+            } else {
+                result.put("success", false);
+                result.put("message", "评教提交失败");
+            }
+            
+        } catch (Exception e) {
+            logger.error("提交评教失败", e);
+            result.put("success", false);
+            result.put("message", "提交失败：" + e.getMessage());
+        }
+        
+        return result;
+    }
+
+    @GetMapping("/evaluation/completed")
+    public String completedEvaluations(Model model,
+                                         org.springframework.security.core.Authentication authentication) {
+        String username = authentication.getName();
+        User user = userService.getByUsername(username);
+        Student student = studentService.getByUserId(user.getUserId());
+        
+        List<Evaluation> completedEvaluations = evaluationService.getCompletedEvaluationsByStudentId(student.getStudentId());
+        
+        model.addAttribute("completedEvaluations", completedEvaluations);
+        model.addAttribute("completedCount", evaluationService.countCompletedEvaluations(student.getStudentId()));
+        
+        return "student/evaluation/completed_list";
+    }
+
+    @GetMapping("/progress")
+    public String academicProgress(Model model,
+                                    org.springframework.security.core.Authentication authentication) {
+        String username = authentication.getName();
+        User user = userService.getByUsername(username);
+        Student student = studentService.getByUserId(user.getUserId());
+        
+        Map<String, Object> progress = academicProgressService.getStudentProgress(student.getStudentId());
+        Map<String, Object> requirements = academicProgressService.getGraduationRequirements(student.getStudentId());
+        Map<String, Object> courseStats = academicProgressService.getCourseTypeStatistics(student.getStudentId());
+        
+        model.addAttribute("progress", progress);
+        model.addAttribute("requirements", requirements);
+        model.addAttribute("courseStats", courseStats);
+        model.addAttribute("isGraduationEligible", academicProgressService.isGraduationEligible(student.getStudentId()));
+        
+        return "student/progress/index";
+    }
+
+    @GetMapping("/progress/data")
+    @ResponseBody
+    public Map<String, Object> getProgressData(org.springframework.security.core.Authentication authentication) {
+        String username = authentication.getName();
+        User user = userService.getByUsername(username);
+        Student student = studentService.getByUserId(user.getUserId());
+        
+        return academicProgressService.getStudentProgress(student.getStudentId());
+    }
+
+    @GetMapping("/discussion/{courseId}")
+    public String discussionList(@PathVariable Integer courseId,
+                                  Model model,
+                                  org.springframework.security.core.Authentication authentication) {
+        String username = authentication.getName();
+        User user = userService.getByUsername(username);
+        
+        List<DiscussionPost> posts = discussionService.getPostsByCourseId(courseId);
+        Map<String, Object> stats = discussionService.getCourseDiscussionStats(courseId);
+        
+        model.addAttribute("courseId", courseId);
+        model.addAttribute("posts", posts);
+        model.addAttribute("stats", stats);
+        
+        return "student/discussion/list";
+    }
+
+    @GetMapping("/discussion/post/{postId}")
+    public String discussionPost(@PathVariable Integer postId,
+                                  Model model,
+                                  org.springframework.security.core.Authentication authentication) {
+        DiscussionPost post = discussionService.getPostById(postId);
+        if (post == null) {
+            return "redirect:/student/discussion";
+        }
+        
+        List<DiscussionReply> replies = discussionService.getRepliesByPostId(postId);
+        List<DiscussionAttachment> attachments = null;
+        
+        model.addAttribute("post", post);
+        model.addAttribute("replies", replies);
+        model.addAttribute("attachments", attachments);
+        
+        return "student/discussion/post";
+    }
+
+    @PostMapping("/discussion/post/create")
+    @ResponseBody
+    public Map<String, Object> createPost(@RequestParam Integer courseId,
+                                            @RequestParam String title,
+                                            @RequestParam String content,
+                                            @RequestParam(required = false) MultipartFile[] attachments,
+                                            org.springframework.security.core.Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        
+        try {
+            String username = authentication.getName();
+            User user = userService.getByUsername(username);
+            
+            if (title == null || title.trim().isEmpty()) {
+                result.put("success", false);
+                result.put("message", "请输入帖子标题");
+                return result;
+            }
+            
+            if (content == null || content.trim().isEmpty()) {
+                result.put("success", false);
+                result.put("message", "请输入帖子内容");
+                return result;
+            }
+            
+            DiscussionPost post = discussionService.createPost(
+                    user.getUserId(), courseId, title, content, attachments);
+            
+            result.put("success", true);
+            result.put("message", "帖子发布成功");
+            result.put("postId", post.getPostId());
+            logger.info("学生发布帖子成功：userId=" + user.getUserId() + ", courseId=" + courseId);
+            
+        } catch (Exception e) {
+            logger.error("发布帖子失败", e);
+            result.put("success", false);
+            result.put("message", "发布失败：" + e.getMessage());
+        }
+        
+        return result;
+    }
+
+    @PostMapping("/discussion/reply/create")
+    @ResponseBody
+    public Map<String, Object> createReply(@RequestParam Integer postId,
+                                             @RequestParam(required = false) Integer parentReplyId,
+                                             @RequestParam String content,
+                                             @RequestParam(required = false) MultipartFile[] attachments,
+                                             org.springframework.security.core.Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        
+        try {
+            String username = authentication.getName();
+            User user = userService.getByUsername(username);
+            
+            if (content == null || content.trim().isEmpty()) {
+                result.put("success", false);
+                result.put("message", "请输入回复内容");
+                return result;
+            }
+            
+            DiscussionReply reply = discussionService.createReply(
+                    user.getUserId(), postId, parentReplyId, content, attachments);
+            
+            result.put("success", true);
+            result.put("message", "回复成功");
+            result.put("replyId", reply.getReplyId());
+            logger.info("学生回复帖子成功：userId=" + user.getUserId() + ", postId=" + postId);
+            
+        } catch (Exception e) {
+            logger.error("回复帖子失败", e);
+            result.put("success", false);
+            result.put("message", "回复失败：" + e.getMessage());
+        }
+        
+        return result;
+    }
+
+    @GetMapping("/discussion/attachment/download/{attachmentId}")
+    public ResponseEntity<Resource> downloadAttachment(@PathVariable Integer attachmentId) {
+        try {
+            DiscussionAttachment attachment = discussionService.getAttachmentById(attachmentId);
+            if (attachment == null) {
+                return ResponseEntity.notFound().build();
+            }
+            
+            File file = new File(attachment.getFilePath());
+            if (!file.exists()) {
+                logger.error("文件不存在：" + attachment.getFilePath());
+                return ResponseEntity.notFound().build();
+            }
+            
+            discussionService.incrementAttachmentDownloadCount(attachmentId);
+            
+            Resource resource = new FileSystemResource(file);
+            
+            String fileName = new String(attachment.getFileName().getBytes(StandardCharsets.UTF_8), "ISO-8859-1");
+            
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileName)
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .contentLength(file.length())
+                    .body(resource);
+                    
+        } catch (Exception e) {
+            logger.error("下载附件失败", e);
             return ResponseEntity.internalServerError().build();
         }
     }

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gxjy.dao.EvaluationMapper">
+    <resultMap id="BaseResultMap" type="com.gxjy.entity.Evaluation">
+        <id column="evaluation_id" jdbcType="INTEGER" property="evaluationId"/>
+        <result column="student_id" jdbcType="INTEGER" property="studentId"/>
+        <result column="course_id" jdbcType="INTEGER" property="courseId"/>
+        <result column="teacher_id" jdbcType="INTEGER" property="teacherId"/>
+        <result column="evaluation_year" jdbcType="INTEGER" property="evaluationYear"/>
+        <result column="semester" jdbcType="VARCHAR" property="semester"/>
+        <result column="status" jdbcType="TINYINT" property="status"/>
+        <result column="total_score" jdbcType="DECIMAL" property="totalScore"/>
+        <result column="submit_time" jdbcType="TIMESTAMP" property="submitTime"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="ResultMapWithDetails" type="com.gxjy.entity.Evaluation" extends="BaseResultMap">
+        <association property="course" javaType="com.gxjy.entity.Course">
+            <id column="course_id" jdbcType="INTEGER" property="courseId"/>
+            <result column="course_name" jdbcType="VARCHAR" property="courseName"/>
+            <result column="course_code" jdbcType="VARCHAR" property="courseCode"/>
+            <result column="credits" jdbcType="INTEGER" property="credits"/>
+        </association>
+        <association property="teacher" javaType="com.gxjy.entity.Teacher">
+            <id column="teacher_id" jdbcType="INTEGER" property="teacherId"/>
+            <result column="teacher_name" jdbcType="VARCHAR" property="user.realName"/>
+            <result column="title" jdbcType="VARCHAR" property="title"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        evaluation_id, student_id, course_id, teacher_id, evaluation_year, semester, 
+        status, total_score, submit_time, create_time, update_time
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from evaluation
+        where evaluation_id = #{evaluationId,jdbcType=INTEGER}
+    </select>
+
+    <select id="selectByStudentCourse" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from evaluation
+        where student_id = #{studentId} and course_id = #{courseId}
+    </select>
+
+    <select id="selectByStudentId" resultMap="ResultMapWithDetails">
+        select e.*, c.course_name, c.course_code, c.credits, u.real_name as teacher_name, t.title
+        from evaluation e
+        left join course c on e.course_id = c.course_id
+        left join teacher t on e.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        where e.student_id = #{studentId}
+        order by e.create_time desc
+    </select>
+
+    <select id="selectByTeacherId" resultMap="ResultMapWithDetails">
+        select e.*, c.course_name, c.course_code, c.credits, u.real_name as teacher_name, t.title
+        from evaluation e
+        left join course c on e.course_id = c.course_id
+        left join teacher t on e.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        where e.teacher_id = #{teacherId}
+        order by e.create_time desc
+    </select>
+
+    <select id="selectByCourseId" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from evaluation
+        where course_id = #{courseId}
+        order by create_time desc
+    </select>
+
+    <select id="selectPendingByStudentId" resultMap="ResultMapWithDetails">
+        select e.*, c.course_name, c.course_code, c.credits, u.real_name as teacher_name, t.title
+        from evaluation e
+        left join course c on e.course_id = c.course_id
+        left join teacher t on e.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        where e.student_id = #{studentId} and e.status = 0
+        order by e.create_time desc
+    </select>
+
+    <select id="selectWithDetailsByStudentId" resultMap="ResultMapWithDetails">
+        select e.*, c.course_name, c.course_code, c.credits, u.real_name as teacher_name, t.title
+        from evaluation e
+        left join course c on e.course_id = c.course_id
+        left join teacher t on e.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        where e.student_id = #{studentId}
+        order by e.create_time desc
+    </select>
+
+    <select id="countPendingByStudentId" resultType="java.lang.Integer">
+        select count(*)
+        from evaluation
+        where student_id = #{studentId} and status = 0
+    </select>
+
+    <select id="countCompletedByStudentId" resultType="java.lang.Integer">
+        select count(*)
+        from evaluation
+        where student_id = #{studentId} and status = 1
+    </select>
+
+    <insert id="insert" parameterType="com.gxjy.entity.Evaluation" useGeneratedKeys="true" keyProperty="evaluationId">
+        insert into evaluation (student_id, course_id, teacher_id, evaluation_year, semester, 
+        status, total_score, submit_time, create_time, update_time)
+        values (#{studentId,jdbcType=INTEGER}, #{courseId,jdbcType=INTEGER}, 
+        #{teacherId,jdbcType=INTEGER}, #{evaluationYear,jdbcType=INTEGER}, 
+        #{semester,jdbcType=VARCHAR}, #{status,jdbcType=TINYINT}, 
+        #{totalScore,jdbcType=DECIMAL}, #{submitTime,jdbcType=TIMESTAMP}, 
+        #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <update id="updateByPrimaryKey" parameterType="com.gxjy.entity.Evaluation">
+        update evaluation
+        set student_id = #{studentId,jdbcType=INTEGER},
+            course_id = #{courseId,jdbcType=INTEGER},
+            teacher_id = #{teacherId,jdbcType=INTEGER},
+            evaluation_year = #{evaluationYear,jdbcType=INTEGER},
+            semester = #{semester,jdbcType=VARCHAR},
+            status = #{status,jdbcType=TINYINT},
+            total_score = #{totalScore,jdbcType=DECIMAL},
+            submit_time = #{submitTime,jdbcType=TIMESTAMP},
+            update_time = #{updateTime,jdbcType=TIMESTAMP}
+        where evaluation_id = #{evaluationId,jdbcType=INTEGER}
+    </update>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+        delete from evaluation
+        where evaluation_id = #{evaluationId,jdbcType=INTEGER}
+    </delete>
+</mapper>

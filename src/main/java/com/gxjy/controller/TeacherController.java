@@ -1,13 +1,8 @@
 package com.gxjy.controller;
 
-import com.gxjy.entity.Course;
-import com.gxjy.entity.Teacher;
-import com.gxjy.entity.TeachingMaterial;
-import com.gxjy.entity.User;
+import com.gxjy.entity.*;
 import com.gxjy.dao.TeacherMapper;
-import com.gxjy.service.CourseService;
-import com.gxjy.service.TeachingMaterialService;
-import com.gxjy.service.UserService;
+import com.gxjy.service.*;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +39,12 @@ public class TeacherController {
 
     @Autowired
     private TeachingMaterialService teachingMaterialService;
+
+    @Autowired
+    private DiscussionService discussionService;
+
+    @Autowired
+    private EvaluationService evaluationService;
 
     @GetMapping("/material/list")
     public String materialList(Model model,
@@ -210,5 +211,253 @@ public class TeacherController {
         }
         
         return result;
+    }
+
+    @GetMapping("/discussion/{courseId}")
+    public String discussionList(@PathVariable Integer courseId,
+                                  Model model,
+                                  org.springframework.security.core.Authentication authentication) {
+        String username = authentication.getName();
+        User user = userService.getByUsername(username);
+        
+        List<DiscussionPost> posts = discussionService.getPostsByCourseId(courseId);
+        Map<String, Object> stats = discussionService.getCourseDiscussionStats(courseId);
+        
+        model.addAttribute("courseId", courseId);
+        model.addAttribute("posts", posts);
+        model.addAttribute("stats", stats);
+        model.addAttribute("isTeacher", true);
+        
+        return "teacher/discussion/list";
+    }
+
+    @GetMapping("/discussion/post/{postId}")
+    public String discussionPost(@PathVariable Integer postId,
+                                  Model model,
+                                  org.springframework.security.core.Authentication authentication) {
+        DiscussionPost post = discussionService.getPostById(postId);
+        if (post == null) {
+            return "redirect:/teacher/discussion";
+        }
+        
+        List<DiscussionReply> replies = discussionService.getRepliesByPostId(postId);
+        
+        model.addAttribute("post", post);
+        model.addAttribute("replies", replies);
+        model.addAttribute("isTeacher", true);
+        
+        return "teacher/discussion/post";
+    }
+
+    @PostMapping("/discussion/post/create")
+    @ResponseBody
+    public Map<String, Object> createPost(@RequestParam Integer courseId,
+                                            @RequestParam String title,
+                                            @RequestParam String content,
+                                            @RequestParam(required = false) MultipartFile[] attachments,
+                                            org.springframework.security.core.Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        
+        try {
+            String username = authentication.getName();
+            User user = userService.getByUsername(username);
+            
+            if (title == null || title.trim().isEmpty()) {
+                result.put("success", false);
+                result.put("message", "请输入帖子标题");
+                return result;
+            }
+            
+            if (content == null || content.trim().isEmpty()) {
+                result.put("success", false);
+                result.put("message", "请输入帖子内容");
+                return result;
+            }
+            
+            DiscussionPost post = discussionService.createPost(
+                    user.getUserId(), courseId, title, content, attachments);
+            
+            result.put("success", true);
+            result.put("message", "帖子发布成功");
+            result.put("postId", post.getPostId());
+            logger.info("教师发布帖子成功：userId=" + user.getUserId() + ", courseId=" + courseId);
+            
+        } catch (Exception e) {
+            logger.error("发布帖子失败", e);
+            result.put("success", false);
+            result.put("message", "发布失败：" + e.getMessage());
+        }
+        
+        return result;
+    }
+
+    @PostMapping("/discussion/reply/create")
+    @ResponseBody
+    public Map<String, Object> createReply(@RequestParam Integer postId,
+                                             @RequestParam(required = false) Integer parentReplyId,
+                                             @RequestParam String content,
+                                             @RequestParam(required = false) MultipartFile[] attachments,
+                                             org.springframework.security.core.Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        
+        try {
+            String username = authentication.getName();
+            User user = userService.getByUsername(username);
+            
+            if (content == null || content.trim().isEmpty()) {
+                result.put("success", false);
+                result.put("message", "请输入回复内容");
+                return result;
+            }
+            
+            DiscussionReply reply = discussionService.createReply(
+                    user.getUserId(), postId, parentReplyId, content, attachments);
+            
+            result.put("success", true);
+            result.put("message", "回复成功");
+            result.put("replyId", reply.getReplyId());
+            logger.info("教师回复帖子成功：userId=" + user.getUserId() + ", postId=" + postId);
+            
+        } catch (Exception e) {
+            logger.error("回复帖子失败", e);
+            result.put("success", false);
+            result.put("message", "回复失败：" + e.getMessage());
+        }
+        
+        return result;
+    }
+
+    @PostMapping("/discussion/post/top")
+    @ResponseBody
+    public Map<String, Object> toggleTop(@RequestParam Integer postId,
+                                           org.springframework.security.core.Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        
+        try {
+            String username = authentication.getName();
+            User user = userService.getByUsername(username);
+            
+            boolean success = discussionService.toggleTopStatus(postId, user.getUserId());
+            if (success) {
+                result.put("success", true);
+                result.put("message", "置顶状态已更新");
+                logger.info("教师更新帖子置顶状态：postId=" + postId);
+            } else {
+                result.put("success", false);
+                result.put("message", "更新失败，可能权限不足");
+            }
+            
+        } catch (Exception e) {
+            logger.error("更新置顶状态失败", e);
+            result.put("success", false);
+            result.put("message", "操作失败：" + e.getMessage());
+        }
+        
+        return result;
+    }
+
+    @PostMapping("/discussion/post/delete")
+    @ResponseBody
+    public Map<String, Object> deletePost(@RequestParam Integer postId,
+                                            org.springframework.security.core.Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        
+        try {
+            String username = authentication.getName();
+            User user = userService.getByUsername(username);
+            
+            boolean success = discussionService.deletePost(postId, user.getUserId());
+            if (success) {
+                result.put("success", true);
+                result.put("message", "帖子删除成功");
+                logger.info("教师删除帖子：postId=" + postId);
+            } else {
+                result.put("success", false);
+                result.put("message", "删除失败");
+            }
+            
+        } catch (Exception e) {
+            logger.error("删除帖子失败", e);
+            result.put("success", false);
+            result.put("message", "删除失败：" + e.getMessage());
+        }
+        
+        return result;
+    }
+
+    @PostMapping("/discussion/reply/delete")
+    @ResponseBody
+    public Map<String, Object> deleteReply(@RequestParam Integer replyId,
+                                             org.springframework.security.core.Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        
+        try {
+            String username = authentication.getName();
+            User user = userService.getByUsername(username);
+            
+            boolean success = discussionService.deleteReply(replyId, user.getUserId());
+            if (success) {
+                result.put("success", true);
+                result.put("message", "回复删除成功");
+                logger.info("教师删除回复：replyId=" + replyId);
+            } else {
+                result.put("success", false);
+                result.put("message", "删除失败");
+            }
+            
+        } catch (Exception e) {
+            logger.error("删除回复失败", e);
+            result.put("success", false);
+            result.put("message", "删除失败：" + e.getMessage());
+        }
+        
+        return result;
+    }
+
+    @GetMapping("/discussion/attachment/download/{attachmentId}")
+    public ResponseEntity<Resource> downloadAttachment(@PathVariable Integer attachmentId) {
+        try {
+            DiscussionAttachment attachment = discussionService.getAttachmentById(attachmentId);
+            if (attachment == null) {
+                return ResponseEntity.notFound().build();
+            }
+            
+            File file = new File(attachment.getFilePath());
+            if (!file.exists()) {
+                logger.error("文件不存在：" + attachment.getFilePath());
+                return ResponseEntity.notFound().build();
+            }
+            
+            discussionService.incrementAttachmentDownloadCount(attachmentId);
+            
+            Resource resource = new FileSystemResource(file);
+            
+            String fileName = new String(attachment.getFileName().getBytes(StandardCharsets.UTF_8), "ISO-8859-1");
+            
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileName)
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .contentLength(file.length())
+                    .body(resource);
+                    
+        } catch (Exception e) {
+            logger.error("下载附件失败", e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    @GetMapping("/evaluation/stats")
+    public String evaluationStats(Model model,
+                                   org.springframework.security.core.Authentication authentication) {
+        String username = authentication.getName();
+        User user = userService.getByUsername(username);
+        Teacher teacher = teacherMapper.selectByUserId(user.getUserId());
+        
+        Map<String, Object> stats = evaluationService.calculateTeacherAverageScore(teacher.getTeacherId());
+        
+        model.addAttribute("stats", stats);
+        model.addAttribute("teacherId", teacher.getTeacherId());
+        
+        return "teacher/evaluation/stats";
     }
 }
