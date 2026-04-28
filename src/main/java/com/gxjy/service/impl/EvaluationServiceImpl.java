@@ -3,9 +3,11 @@ package com.gxjy.service.impl;
 import com.gxjy.dao.EvaluationItemMapper;
 import com.gxjy.dao.EvaluationMapper;
 import com.gxjy.dao.EvaluationResultMapper;
+import com.gxjy.dao.EvaluationTrackingMapper;
 import com.gxjy.entity.Evaluation;
 import com.gxjy.entity.EvaluationItem;
 import com.gxjy.entity.EvaluationResult;
+import com.gxjy.entity.EvaluationTracking;
 import com.gxjy.service.EvaluationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -27,21 +29,22 @@ public class EvaluationServiceImpl implements EvaluationService {
     @Autowired
     private EvaluationResultMapper evaluationResultMapper;
 
+    @Autowired
+    private EvaluationTrackingMapper evaluationTrackingMapper;
+
     @Override
     public List<EvaluationItem> getActiveEvaluationItems() {
         return evaluationItemMapper.selectAllActive();
     }
 
     @Override
-    public List<Evaluation> getPendingEvaluationsByStudentId(Integer studentId) {
-        return evaluationMapper.selectPendingByStudentId(studentId);
+    public List<EvaluationTracking> getPendingEvaluationsByStudentId(Integer studentId) {
+        return evaluationTrackingMapper.selectPendingByStudentId(studentId);
     }
 
     @Override
-    public List<Evaluation> getCompletedEvaluationsByStudentId(Integer studentId) {
-        return evaluationMapper.selectWithDetailsByStudentId(studentId).stream()
-                .filter(e -> e.getStatus() != null && e.getStatus() == 1)
-                .toList();
+    public List<EvaluationTracking> getCompletedEvaluationsByStudentId(Integer studentId) {
+        return evaluationTrackingMapper.selectCompletedByStudentId(studentId);
     }
 
     @Override
@@ -50,15 +53,15 @@ public class EvaluationServiceImpl implements EvaluationService {
     }
 
     @Override
-    public Evaluation getEvaluationByStudentAndCourse(Integer studentId, Integer courseId) {
-        return evaluationMapper.selectByStudentCourse(studentId, courseId);
+    public EvaluationTracking getTrackingByStudentAndCourse(Integer studentId, Integer courseId) {
+        return evaluationTrackingMapper.selectByStudentCourse(studentId, courseId);
     }
 
     @Override
     @Transactional
-    public boolean submitEvaluation(Integer evaluationId, List<Map<String, Object>> results) {
-        Evaluation evaluation = evaluationMapper.selectByPrimaryKey(evaluationId);
-        if (evaluation == null || (evaluation.getStatus() != null && evaluation.getStatus() == 1)) {
+    public boolean submitEvaluation(Integer trackingId, List<Map<String, Object>> results) {
+        EvaluationTracking tracking = evaluationTrackingMapper.selectByPrimaryKey(trackingId);
+        if (tracking == null || (tracking.getStatus() != null && tracking.getStatus() == 1)) {
             return false;
         }
 
@@ -68,10 +71,19 @@ public class EvaluationServiceImpl implements EvaluationService {
             itemMap.put(item.getItemId(), item);
         }
 
-        evaluationResultMapper.deleteByEvaluationId(evaluationId);
+        Evaluation evaluation = new Evaluation();
+        evaluation.setAnonymousCode(generateAnonymousCode());
+        evaluation.setCourseId(tracking.getCourseId());
+        evaluation.setTeacherId(tracking.getTeacherId());
+        evaluation.setStatus(1);
+        evaluation.setCreateTime(new Date());
+        evaluation.setUpdateTime(new Date());
+        evaluation.setSubmitTime(new Date());
 
         BigDecimal totalScore = BigDecimal.ZERO;
         BigDecimal totalWeight = BigDecimal.ZERO;
+
+        evaluationMapper.insert(evaluation);
 
         for (Map<String, Object> result : results) {
             Integer itemId = (Integer) result.get("itemId");
@@ -79,7 +91,7 @@ public class EvaluationServiceImpl implements EvaluationService {
             if (item == null) continue;
 
             EvaluationResult evalResult = new EvaluationResult();
-            evalResult.setEvaluationId(evaluationId);
+            evalResult.setEvaluationId(evaluation.getEvaluationId());
             evalResult.setItemId(itemId);
             evalResult.setCreateTime(new Date());
 
@@ -107,50 +119,51 @@ public class EvaluationServiceImpl implements EvaluationService {
         if (totalWeight.compareTo(BigDecimal.ZERO) > 0) {
             BigDecimal avgScore = totalScore.divide(totalWeight, 2, RoundingMode.HALF_UP);
             evaluation.setTotalScore(avgScore);
+            evaluationMapper.updateByPrimaryKey(evaluation);
         }
-        
-        evaluation.setStatus(1);
-        evaluation.setSubmitTime(new Date());
-        evaluation.setUpdateTime(new Date());
-        evaluationMapper.updateByPrimaryKey(evaluation);
+
+        tracking.setEvaluationId(evaluation.getEvaluationId());
+        tracking.setStatus(1);
+        tracking.setUpdateTime(new Date());
+        evaluationTrackingMapper.updateByPrimaryKey(tracking);
 
         return true;
     }
 
     @Override
     @Transactional
-    public boolean createEvaluationRecord(Integer studentId, Integer courseId, Integer teacherId) {
-        Evaluation existing = evaluationMapper.selectByStudentCourse(studentId, courseId);
+    public boolean createEvaluationTracking(Integer studentId, Integer courseId, Integer teacherId) {
+        EvaluationTracking existing = evaluationTrackingMapper.selectByStudentCourse(studentId, courseId);
         if (existing != null) {
             return false;
         }
 
-        Evaluation evaluation = new Evaluation();
-        evaluation.setStudentId(studentId);
-        evaluation.setCourseId(courseId);
-        evaluation.setTeacherId(teacherId);
-        evaluation.setStatus(0);
-        evaluation.setCreateTime(new Date());
-        evaluation.setUpdateTime(new Date());
+        EvaluationTracking tracking = new EvaluationTracking();
+        tracking.setStudentId(studentId);
+        tracking.setCourseId(courseId);
+        tracking.setTeacherId(teacherId);
+        tracking.setStatus(0);
+        tracking.setCreateTime(new Date());
+        tracking.setUpdateTime(new Date());
         
-        evaluationMapper.insert(evaluation);
+        evaluationTrackingMapper.insert(tracking);
         return true;
     }
 
     @Override
     public boolean hasStudentCompletedEvaluation(Integer studentId, Integer courseId) {
-        Evaluation evaluation = evaluationMapper.selectByStudentCourse(studentId, courseId);
-        return evaluation != null && evaluation.getStatus() != null && evaluation.getStatus() == 1;
+        EvaluationTracking tracking = evaluationTrackingMapper.selectByStudentCourse(studentId, courseId);
+        return tracking != null && tracking.getStatus() != null && tracking.getStatus() == 1;
     }
 
     @Override
     public int countPendingEvaluations(Integer studentId) {
-        return evaluationMapper.countPendingByStudentId(studentId);
+        return evaluationTrackingMapper.countPendingByStudentId(studentId);
     }
 
     @Override
     public int countCompletedEvaluations(Integer studentId) {
-        return evaluationMapper.countCompletedByStudentId(studentId);
+        return evaluationTrackingMapper.countCompletedByStudentId(studentId);
     }
 
     @Override
@@ -166,6 +179,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         if (evaluations == null || evaluations.isEmpty()) {
             result.put("totalEvaluations", 0);
             result.put("averageScore", BigDecimal.ZERO);
+            result.put("evaluations", Collections.emptyList());
             return result;
         }
 
@@ -180,6 +194,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         }
 
         result.put("totalEvaluations", count);
+        result.put("evaluations", evaluations);
         if (count > 0) {
             result.put("averageScore", totalScore.divide(BigDecimal.valueOf(count), 2, RoundingMode.HALF_UP));
         } else {
@@ -187,5 +202,12 @@ public class EvaluationServiceImpl implements EvaluationService {
         }
 
         return result;
+    }
+
+    @Override
+    public String generateAnonymousCode() {
+        String timestamp = String.valueOf(System.currentTimeMillis());
+        String random = String.format("%04d", new Random().nextInt(10000));
+        return "EVAL-" + timestamp.substring(timestamp.length() - 8) + "-" + random;
     }
 }

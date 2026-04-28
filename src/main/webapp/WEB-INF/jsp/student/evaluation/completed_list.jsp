@@ -213,16 +213,16 @@
                                         <h4>${evaluation.course.courseName}</h4>
                                         <p><span class="glyphicon glyphicon-barcode"></span> 课程代码：${evaluation.course.courseCode}</p>
                                         <p><span class="glyphicon glyphicon-user"></span> 授课教师：${evaluation.teacher.user.realName}</p>
-                                        <p><span class="glyphicon glyphicon-time"></span> 评教时间：${evaluation.submitTime}</p>
+                                        <p><span class="glyphicon glyphicon-time"></span> 评教时间：${evaluation.evaluation.submitTime}</p>
                                     </div>
                                     <div class="col-md-3 text-center">
                                         <div class="score-badge">
-                                            <span class="glyphicon glyphicon-star"></span> ${evaluation.totalScore}
+                                            <span class="glyphicon glyphicon-star"></span> ${evaluation.evaluation.totalScore}
                                         </div>
                                         <div class="score-label">综合评分</div>
                                     </div>
                                     <div class="col-md-2 text-right">
-                                        <a href="<c:url value='/student/evaluation/form/${evaluation.evaluationId}'/>" 
+                                        <a href="<c:url value='/student/evaluation/form/${evaluation.trackingId}'/>" 
                                            class="btn btn-view btn-sm">
                                             <span class="glyphicon glyphicon-eye-open"></span> 查看详情
                                         </a>

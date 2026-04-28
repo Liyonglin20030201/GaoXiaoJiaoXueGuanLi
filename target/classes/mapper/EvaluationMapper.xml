@@ -4,7 +4,7 @@
 <mapper namespace="com.gxjy.dao.EvaluationMapper">
     <resultMap id="BaseResultMap" type="com.gxjy.entity.Evaluation">
         <id column="evaluation_id" jdbcType="INTEGER" property="evaluationId"/>
-        <result column="student_id" jdbcType="INTEGER" property="studentId"/>
+        <result column="anonymous_code" jdbcType="VARCHAR" property="anonymousCode"/>
         <result column="course_id" jdbcType="INTEGER" property="courseId"/>
         <result column="teacher_id" jdbcType="INTEGER" property="teacherId"/>
         <result column="evaluation_year" jdbcType="INTEGER" property="evaluationYear"/>
@@ -31,7 +31,7 @@
     </resultMap>
 
     <sql id="Base_Column_List">
-        evaluation_id, student_id, course_id, teacher_id, evaluation_year, semester, 
+        evaluation_id, anonymous_code, course_id, teacher_id, evaluation_year, semester, 
         status, total_score, submit_time, create_time, update_time
     </sql>
 
@@ -42,30 +42,13 @@
         where evaluation_id = #{evaluationId,jdbcType=INTEGER}
     </select>
 
-    <select id="selectByStudentCourse" resultMap="BaseResultMap">
-        select
-        <include refid="Base_Column_List"/>
-        from evaluation
-        where student_id = #{studentId} and course_id = #{courseId}
-    </select>
-
-    <select id="selectByStudentId" resultMap="ResultMapWithDetails">
-        select e.*, c.course_name, c.course_code, c.credits, u.real_name as teacher_name, t.title
-        from evaluation e
-        left join course c on e.course_id = c.course_id
-        left join teacher t on e.teacher_id = t.teacher_id
-        left join users u on t.user_id = u.user_id
-        where e.student_id = #{studentId}
-        order by e.create_time desc
-    </select>
-
     <select id="selectByTeacherId" resultMap="ResultMapWithDetails">
         select e.*, c.course_name, c.course_code, c.credits, u.real_name as teacher_name, t.title
         from evaluation e
         left join course c on e.course_id = c.course_id
         left join teacher t on e.teacher_id = t.teacher_id
         left join users u on t.user_id = u.user_id
-        where e.teacher_id = #{teacherId}
+        where e.teacher_id = #{teacherId} and e.status = 1
         order by e.create_time desc
     </select>
 
@@ -73,46 +56,14 @@
         select
         <include refid="Base_Column_List"/>
         from evaluation
-        where course_id = #{courseId}
+        where course_id = #{courseId} and status = 1
         order by create_time desc
     </select>
 
-    <select id="selectPendingByStudentId" resultMap="ResultMapWithDetails">
-        select e.*, c.course_name, c.course_code, c.credits, u.real_name as teacher_name, t.title
-        from evaluation e
-        left join course c on e.course_id = c.course_id
-        left join teacher t on e.teacher_id = t.teacher_id
-        left join users u on t.user_id = u.user_id
-        where e.student_id = #{studentId} and e.status = 0
-        order by e.create_time desc
-    </select>
-
-    <select id="selectWithDetailsByStudentId" resultMap="ResultMapWithDetails">
-        select e.*, c.course_name, c.course_code, c.credits, u.real_name as teacher_name, t.title
-        from evaluation e
-        left join course c on e.course_id = c.course_id
-        left join teacher t on e.teacher_id = t.teacher_id
-        left join users u on t.user_id = u.user_id
-        where e.student_id = #{studentId}
-        order by e.create_time desc
-    </select>
-
-    <select id="countPendingByStudentId" resultType="java.lang.Integer">
-        select count(*)
-        from evaluation
-        where student_id = #{studentId} and status = 0
-    </select>
-
-    <select id="countCompletedByStudentId" resultType="java.lang.Integer">
-        select count(*)
-        from evaluation
-        where student_id = #{studentId} and status = 1
-    </select>
-
     <insert id="insert" parameterType="com.gxjy.entity.Evaluation" useGeneratedKeys="true" keyProperty="evaluationId">
-        insert into evaluation (student_id, course_id, teacher_id, evaluation_year, semester, 
+        insert into evaluation (anonymous_code, course_id, teacher_id, evaluation_year, semester, 
         status, total_score, submit_time, create_time, update_time)
-        values (#{studentId,jdbcType=INTEGER}, #{courseId,jdbcType=INTEGER}, 
+        values (#{anonymousCode,jdbcType=VARCHAR}, #{courseId,jdbcType=INTEGER}, 
         #{teacherId,jdbcType=INTEGER}, #{evaluationYear,jdbcType=INTEGER}, 
         #{semester,jdbcType=VARCHAR}, #{status,jdbcType=TINYINT}, 
         #{totalScore,jdbcType=DECIMAL}, #{submitTime,jdbcType=TIMESTAMP}, 
@@ -121,7 +72,7 @@
 
     <update id="updateByPrimaryKey" parameterType="com.gxjy.entity.Evaluation">
         update evaluation
-        set student_id = #{studentId,jdbcType=INTEGER},
+        set anonymous_code = #{anonymousCode,jdbcType=VARCHAR},
             course_id = #{courseId,jdbcType=INTEGER},
             teacher_id = #{teacherId,jdbcType=INTEGER},
             evaluation_year = #{evaluationYear,jdbcType=INTEGER},

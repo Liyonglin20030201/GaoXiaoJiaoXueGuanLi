@@ -49,6 +49,9 @@ public class StudentCourseController {
     private EvaluationService evaluationService;
 
     @Autowired
+    private com.gxjy.dao.EvaluationTrackingMapper evaluationTrackingMapper;
+
+    @Autowired
     private AcademicProgressService academicProgressService;
 
     @Autowired
@@ -164,9 +167,31 @@ public class StudentCourseController {
         User user = userService.getByUsername(username);
         Student student = studentService.getByUserId(user.getUserId());
         
-        List<Score> scores = scoreService.getByStudentIdWithCourse(student.getStudentId());
+        List<Score> allScores = scoreService.getByStudentIdWithCourse(student.getStudentId());
         
-        model.addAttribute("scores", scores);
+        List<Score> visibleScores = new java.util.ArrayList<>();
+        List<Score> pendingEvaluationScores = new java.util.ArrayList<>();
+        
+        for (Score score : allScores) {
+            if (score.getCourse() != null && score.getCourse().getCourseId() != null) {
+                boolean hasCompleted = evaluationService.hasStudentCompletedEvaluation(
+                        student.getStudentId(), score.getCourse().getCourseId());
+                
+                if (hasCompleted) {
+                    visibleScores.add(score);
+                } else {
+                    pendingEvaluationScores.add(score);
+                }
+            } else {
+                visibleScores.add(score);
+            }
+        }
+        
+        model.addAttribute("scores", visibleScores);
+        model.addAttribute("pendingEvaluationScores", pendingEvaluationScores);
+        model.addAttribute("hasPendingEvaluation", !pendingEvaluationScores.isEmpty());
+        model.addAttribute("pendingCount", pendingEvaluationScores.size());
+        
         return "student/score/list";
     }
 
@@ -240,7 +265,7 @@ public class StudentCourseController {
         User user = userService.getByUsername(username);
         Student student = studentService.getByUserId(user.getUserId());
         
-        List<Evaluation> pendingEvaluations = evaluationService.getPendingEvaluationsByStudentId(student.getStudentId());
+        List<EvaluationTracking> pendingEvaluations = evaluationService.getPendingEvaluationsByStudentId(student.getStudentId());
         List<EvaluationItem> evaluationItems = evaluationService.getActiveEvaluationItems();
         
         model.addAttribute("pendingEvaluations", pendingEvaluations);
@@ -250,28 +275,31 @@ public class StudentCourseController {
         return "student/evaluation/pending";
     }
 
-    @GetMapping("/evaluation/form/{evaluationId}")
-    public String evaluationForm(@PathVariable Integer evaluationId,
+    @GetMapping("/evaluation/form/{trackingId}")
+    public String evaluationForm(@PathVariable Integer trackingId,
                                   Model model,
                                   org.springframework.security.core.Authentication authentication) {
         String username = authentication.getName();
         User user = userService.getByUsername(username);
         Student student = studentService.getByUserId(user.getUserId());
         
-        Evaluation evaluation = evaluationService.getEvaluationById(evaluationId);
-        if (evaluation == null || !evaluation.getStudentId().equals(student.getStudentId())) {
+        EvaluationTracking tracking = evaluationTrackingMapper.selectByPrimaryKey(trackingId);
+        
+        if (tracking == null || !tracking.getStudentId().equals(student.getStudentId())) {
             return "redirect:/student/evaluation/pending";
         }
         
-        if (evaluation.getStatus() != null && evaluation.getStatus() == 1) {
-            model.addAttribute("evaluation", evaluation);
-            model.addAttribute("results", evaluationService.getEvaluationResults(evaluationId));
+        if (tracking.getStatus() != null && tracking.getStatus() == 1) {
+            model.addAttribute("tracking", tracking);
+            if (tracking.getEvaluationId() != null) {
+                model.addAttribute("results", evaluationService.getEvaluationResults(tracking.getEvaluationId()));
+            }
             return "student/evaluation/completed";
         }
         
         List<EvaluationItem> evaluationItems = evaluationService.getActiveEvaluationItems();
         
-        model.addAttribute("evaluation", evaluation);
+        model.addAttribute("tracking", tracking);
         model.addAttribute("evaluationItems", evaluationItems);
         
         return "student/evaluation/form";
@@ -279,7 +307,7 @@ public class StudentCourseController {
 
     @PostMapping("/evaluation/submit")
     @ResponseBody
-    public Map<String, Object> submitEvaluation(@RequestParam Integer evaluationId,
+    public Map<String, Object> submitEvaluation(@RequestParam Integer trackingId,
                                                   @RequestParam Map<String, Object> params,
                                                   org.springframework.security.core.Authentication authentication) {
         Map<String, Object> result = new HashMap<>();
@@ -289,14 +317,14 @@ public class StudentCourseController {
             User user = userService.getByUsername(username);
             Student student = studentService.getByUserId(user.getUserId());
             
-            Evaluation evaluation = evaluationService.getEvaluationById(evaluationId);
-            if (evaluation == null || !evaluation.getStudentId().equals(student.getStudentId())) {
+            EvaluationTracking tracking = evaluationTrackingMapper.selectByPrimaryKey(trackingId);
+            if (tracking == null || !tracking.getStudentId().equals(student.getStudentId())) {
                 result.put("success", false);
                 result.put("message", "无权进行此评教");
                 return result;
             }
             
-            if (evaluation.getStatus() != null && evaluation.getStatus() == 1) {
+            if (tracking.getStatus() != null && tracking.getStatus() == 1) {
                 result.put("success", false);
                 result.put("message", "评教已完成，不能重复提交");
                 return result;
@@ -332,11 +360,11 @@ public class StudentCourseController {
                 results.add(itemResult);
             }
             
-            boolean success = evaluationService.submitEvaluation(evaluationId, results);
+            boolean success = evaluationService.submitEvaluation(trackingId, results);
             if (success) {
                 result.put("success", true);
                 result.put("message", "评教提交成功");
-                logger.info("学生评教提交成功：studentId=" + student.getStudentId() + ", evaluationId=" + evaluationId);
+                logger.info("学生评教提交成功：studentId=" + student.getStudentId() + ", trackingId=" + trackingId);
             } else {
                 result.put("success", false);
                 result.put("message", "评教提交失败");
@@ -358,7 +386,7 @@ public class StudentCourseController {
         User user = userService.getByUsername(username);
         Student student = studentService.getByUserId(user.getUserId());
         
-        List<Evaluation> completedEvaluations = evaluationService.getCompletedEvaluationsByStudentId(student.getStudentId());
+        List<EvaluationTracking> completedEvaluations = evaluationService.getCompletedEvaluationsByStudentId(student.getStudentId());
         
         model.addAttribute("completedEvaluations", completedEvaluations);
         model.addAttribute("completedCount", evaluationService.countCompletedEvaluations(student.getStudentId()));

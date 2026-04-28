@@ -3,6 +3,7 @@ package com.gxjy.service;
 import com.gxjy.entity.Evaluation;
 import com.gxjy.entity.EvaluationItem;
 import com.gxjy.entity.EvaluationResult;
+import com.gxjy.entity.EvaluationTracking;
 
 import java.util.List;
 import java.util.Map;
@@ -11,17 +12,17 @@ public interface EvaluationService {
     
     List<EvaluationItem> getActiveEvaluationItems();
     
-    List<Evaluation> getPendingEvaluationsByStudentId(Integer studentId);
+    List<EvaluationTracking> getPendingEvaluationsByStudentId(Integer studentId);
     
-    List<Evaluation> getCompletedEvaluationsByStudentId(Integer studentId);
+    List<EvaluationTracking> getCompletedEvaluationsByStudentId(Integer studentId);
     
     Evaluation getEvaluationById(Integer evaluationId);
     
-    Evaluation getEvaluationByStudentAndCourse(Integer studentId, Integer courseId);
+    EvaluationTracking getTrackingByStudentAndCourse(Integer studentId, Integer courseId);
     
-    boolean submitEvaluation(Integer evaluationId, List<Map<String, Object>> results);
+    boolean submitEvaluation(Integer trackingId, List<Map<String, Object>> results);
     
-    boolean createEvaluationRecord(Integer studentId, Integer courseId, Integer teacherId);
+    boolean createEvaluationTracking(Integer studentId, Integer courseId, Integer teacherId);
     
     boolean hasStudentCompletedEvaluation(Integer studentId, Integer courseId);
     
@@ -32,4 +33,6 @@ public interface EvaluationService {
     List<EvaluationResult> getEvaluationResults(Integer evaluationId);
     
     Map<String, Object> calculateTeacherAverageScore(Integer teacherId);
+    
+    String generateAnonymousCode();
 }

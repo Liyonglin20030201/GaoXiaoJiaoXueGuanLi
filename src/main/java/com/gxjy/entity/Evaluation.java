@@ -9,7 +9,7 @@ public class Evaluation implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Integer evaluationId;
-    private Integer studentId;
+    private String anonymousCode;
     private Integer courseId;
     private Integer teacherId;
     private Integer evaluationYear;
@@ -20,7 +20,6 @@ public class Evaluation implements Serializable {
     private Date createTime;
     private Date updateTime;
 
-    private Student student;
     private Course course;
     private Teacher teacher;
     private List<EvaluationResult> results;
@@ -36,12 +35,12 @@ public class Evaluation implements Serializable {
         this.evaluationId = evaluationId;
     }
 
-    public Integer getStudentId() {
-        return studentId;
+    public String getAnonymousCode() {
+        return anonymousCode;
     }
 
-    public void setStudentId(Integer studentId) {
-        this.studentId = studentId;
+    public void setAnonymousCode(String anonymousCode) {
+        this.anonymousCode = anonymousCode;
     }
 
     public Integer getCourseId() {
@@ -114,14 +113,6 @@ public class Evaluation implements Serializable {
 
     public void setUpdateTime(Date updateTime) {
         this.updateTime = updateTime;
-    }
-
-    public Student getStudent() {
-        return student;
-    }
-
-    public void setStudent(Student student) {
-        this.student = student;
     }
 
     public Course getCourse() {

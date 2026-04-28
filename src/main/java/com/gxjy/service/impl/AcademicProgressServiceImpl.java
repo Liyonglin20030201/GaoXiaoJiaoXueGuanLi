@@ -60,9 +60,9 @@ public class AcademicProgressServiceImpl implements AcademicProgressService {
         double compulsoryProgress = calculateProgress(earnedCompulsoryCredits, compulsoryCreditsRequired);
         double electiveProgress = calculateProgress(earnedElectiveCredits, electiveCreditsRequired);
 
-        boolean compulsoryWarning = earnedCompulsoryCredits < compulsoryCreditsRequired * 0.5;
-        boolean electiveWarning = earnedElectiveCredits < electiveCreditsRequired * 0.5;
-        boolean totalWarning = earnedTotalCredits < totalCreditsRequired * 0.5;
+        boolean compulsoryWarning = earnedCompulsoryCredits < compulsoryCreditsRequired * 0.8;
+        boolean electiveWarning = earnedElectiveCredits < electiveCreditsRequired * 0.8;
+        boolean totalWarning = earnedTotalCredits < totalCreditsRequired * 0.8;
 
         result.put("student", student);
         result.put("trainingPlan", trainingPlan);

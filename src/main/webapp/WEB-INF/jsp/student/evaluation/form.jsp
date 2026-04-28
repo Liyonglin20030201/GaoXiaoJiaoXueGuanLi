@@ -173,12 +173,12 @@
                 <h4><span class="glyphicon glyphicon-info-sign"></span> 评教课程信息</h4>
                 <div class="row">
                     <div class="col-md-6">
-                        <p><strong>课程名称：</strong>${evaluation.course.courseName}</p>
-                        <p><strong>课程代码：</strong>${evaluation.course.courseCode}</p>
+                        <p><strong>课程名称：</strong>${tracking.course.courseName}</p>
+                        <p><strong>课程代码：</strong>${tracking.course.courseCode}</p>
                     </div>
                     <div class="col-md-6">
-                        <p><strong>授课教师：</strong>${evaluation.teacher.user.realName}</p>
-                        <p><strong>学分：</strong>${evaluation.course.credits} 学分</p>
+                        <p><strong>授课教师：</strong>${tracking.teacher.user.realName}</p>
+                        <p><strong>学分：</strong>${tracking.course.credits} 学分</p>
                     </div>
                 </div>
             </div>
@@ -189,7 +189,7 @@
             </div>
 
             <form id="evaluationForm">
-                <input type="hidden" name="evaluationId" value="${evaluation.evaluationId}">
+                <input type="hidden" name="trackingId" value="${tracking.trackingId}">
                 
                 <c:forEach items="${evaluationItems}" var="item" varStatus="status">
                     <div class="evaluation-item">
@@ -266,13 +266,13 @@
         });
 
         function submitEvaluation() {
-            var evaluationId = $('input[name="evaluationId"]').val();
+            var trackingId = $('input[name="trackingId"]').val();
             
             var submitBtn = $('#submitBtn');
             submitBtn.prop('disabled', true).html('<span class="glyphicon glyphicon-refresh glyphicon-spin"></span> 提交中...');
             
             var formData = new FormData();
-            formData.append('evaluationId', evaluationId);
+            formData.append('trackingId', trackingId);
             
             $('input[type="radio"]:checked').each(function() {
                 formData.append($(this).attr('name'), $(this).val());

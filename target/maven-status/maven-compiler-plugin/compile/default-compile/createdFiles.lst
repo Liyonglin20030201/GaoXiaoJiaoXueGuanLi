@@ -12,6 +12,7 @@ com\gxjy\entity\CourseNotice.class
 com\gxjy\entity\Course.class
 com\gxjy\dao\UserRoleMapper.class
 com\gxjy\dao\CourseNoticeMapper.class
+com\gxjy\dao\EvaluationTrackingMapper.class
 com\gxjy\dao\DiscussionReplyMapper.class
 com\gxjy\entity\User.class
 com\gxjy\service\impl\CourseServiceImpl.class
@@ -34,6 +35,7 @@ com\gxjy\service\impl\UserServiceImpl.class
 com\gxjy\service\CourseService.class
 com\gxjy\service\impl\ScoreServiceImpl.class
 com\gxjy\service\impl\StudentServiceImpl.class
+com\gxjy\entity\EvaluationTracking.class
 com\gxjy\entity\DiscussionReply.class
 com\gxjy\entity\Score.class
 com\gxjy\service\impl\EvaluationServiceImpl.class

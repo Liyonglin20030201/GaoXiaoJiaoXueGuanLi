@@ -25,6 +25,7 @@ D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\EvaluationResultMapp
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\service\EvaluationService.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\EvaluationMapper.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\entity\Department.java
+D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\EvaluationTrackingMapper.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\MajorMapper.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\service\impl\CourseSelectionServiceImpl.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\CourseNoticeMapper.java
@@ -37,6 +38,7 @@ D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\entity\UserRole.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\service\CourseSelectionService.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\entity\Course.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\controller\LoginController.java
+D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\entity\EvaluationTracking.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\EvaluationItemMapper.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\CourseMapper.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\DiscussionPostMapper.java

@@ -217,7 +217,7 @@
                                         <p><span class="glyphicon glyphicon-credit-card"></span> 学分：${evaluation.course.credits} 学分</p>
                                     </div>
                                     <div class="col-md-3 text-right">
-                                        <a href="<c:url value='/student/evaluation/form/${evaluation.evaluationId}'/>" 
+                                        <a href="<c:url value='/student/evaluation/form/${evaluation.trackingId}'/>" 
                                            class="btn btn-primary btn-evaluate">
                                             <span class="glyphicon glyphicon-edit"></span> 进行评教
                                         </a>
