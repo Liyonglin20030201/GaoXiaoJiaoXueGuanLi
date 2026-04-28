@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gxjy.dao.TeachingMaterialMapper">
+    <resultMap id="BaseResultMap" type="com.gxjy.entity.TeachingMaterial">
+        <id column="material_id" jdbcType="INTEGER" property="materialId"/>
+        <result column="course_id" jdbcType="INTEGER" property="courseId"/>
+        <result column="teacher_id" jdbcType="INTEGER" property="teacherId"/>
+        <result column="title" jdbcType="VARCHAR" property="title"/>
+        <result column="description" jdbcType="VARCHAR" property="description"/>
+        <result column="file_path" jdbcType="VARCHAR" property="filePath"/>
+        <result column="file_name" jdbcType="VARCHAR" property="fileName"/>
+        <result column="file_size" jdbcType="BIGINT" property="fileSize"/>
+        <result column="file_type" jdbcType="VARCHAR" property="fileType"/>
+        <result column="download_count" jdbcType="INTEGER" property="downloadCount"/>
+        <result column="status" jdbcType="TINYINT" property="status"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="ResultMapWithCourse" type="com.gxjy.entity.TeachingMaterial" extends="BaseResultMap">
+        <association property="course" javaType="com.gxjy.entity.Course">
+            <id column="course_id" jdbcType="INTEGER" property="courseId"/>
+            <result column="course_name" jdbcType="VARCHAR" property="courseName"/>
+            <result column="course_code" jdbcType="VARCHAR" property="courseCode"/>
+        </association>
+    </resultMap>
+
+    <resultMap id="ResultMapWithTeacher" type="com.gxjy.entity.TeachingMaterial" extends="BaseResultMap">
+        <association property="teacher" javaType="com.gxjy.entity.Teacher">
+            <id column="teacher_id" jdbcType="INTEGER" property="teacherId"/>
+            <result column="teacher_no" jdbcType="VARCHAR" property="teacherNo"/>
+            <result column="title" jdbcType="VARCHAR" property="title"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        material_id, course_id, teacher_id, title, description, file_path, file_name, 
+        file_size, file_type, download_count, status, create_time, update_time
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from teaching_material
+        where material_id = #{materialId,jdbcType=INTEGER}
+    </select>
+
+    <select id="selectByCourseId" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from teaching_material
+        where course_id = #{courseId,jdbcType=INTEGER} and status = 1
+        order by create_time desc
+    </select>
+
+    <select id="selectByCourseIdWithTeacher" parameterType="java.lang.Integer" resultMap="ResultMapWithTeacher">
+        select tm.*, t.teacher_no, t.title
+        from teaching_material tm
+        left join teacher t on tm.teacher_id = t.teacher_id
+        where tm.course_id = #{courseId,jdbcType=INTEGER} and tm.status = 1
+        order by tm.create_time desc
+    </select>
+
+    <select id="selectByTeacherId" parameterType="java.lang.Integer" resultMap="ResultMapWithCourse">
+        select tm.*, c.course_name, c.course_code
+        from teaching_material tm
+        left join course c on tm.course_id = c.course_id
+        where tm.teacher_id = #{teacherId,jdbcType=INTEGER}
+        order by tm.create_time desc
+    </select>
+
+    <select id="selectByStudentId" parameterType="java.lang.Integer" resultMap="ResultMapWithCourse">
+        select tm.*, c.course_name, c.course_code
+        from teaching_material tm
+        left join course c on tm.course_id = c.course_id
+        left join course_selection cs on tm.course_id = cs.course_id
+        where cs.student_id = #{studentId,jdbcType=INTEGER} 
+        and cs.status = 1 and tm.status = 1
+        order by tm.create_time desc
+    </select>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+        delete from teaching_material
+        where material_id = #{materialId,jdbcType=INTEGER}
+    </delete>
+
+    <delete id="deleteByCourseId" parameterType="java.lang.Integer">
+        delete from teaching_material
+        where course_id = #{courseId,jdbcType=INTEGER}
+    </delete>
+
+    <insert id="insert" parameterType="com.gxjy.entity.TeachingMaterial" useGeneratedKeys="true" keyProperty="materialId">
+        insert into teaching_material (course_id, teacher_id, title, description, 
+        file_path, file_name, file_size, file_type, download_count, 
+        status, create_time, update_time)
+        values (#{courseId,jdbcType=INTEGER}, #{teacherId,jdbcType=INTEGER}, 
+        #{title,jdbcType=VARCHAR}, #{description,jdbcType=VARCHAR}, 
+        #{filePath,jdbcType=VARCHAR}, #{fileName,jdbcType=VARCHAR}, 
+        #{fileSize,jdbcType=BIGINT}, #{fileType,jdbcType=VARCHAR}, 
+        #{downloadCount,jdbcType=INTEGER}, #{status,jdbcType=TINYINT}, 
+        #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <insert id="insertSelective" parameterType="com.gxjy.entity.TeachingMaterial" useGeneratedKeys="true" keyProperty="materialId">
+        insert into teaching_material
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">
+                course_id,
+            </if>
+            <if test="teacherId != null">
+                teacher_id,
+            </if>
+            <if test="title != null">
+                title,
+            </if>
+            <if test="description != null">
+                description,
+            </if>
+            <if test="filePath != null">
+                file_path,
+            </if>
+            <if test="fileName != null">
+                file_name,
+            </if>
+            <if test="fileSize != null">
+                file_size,
+            </if>
+            <if test="fileType != null">
+                file_type,
+            </if>
+            <if test="downloadCount != null">
+                download_count,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="updateTime != null">
+                update_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">
+                #{courseId,jdbcType=INTEGER},
+            </if>
+            <if test="teacherId != null">
+                #{teacherId,jdbcType=INTEGER},
+            </if>
+            <if test="title != null">
+                #{title,jdbcType=VARCHAR},
+            </if>
+            <if test="description != null">
+                #{description,jdbcType=VARCHAR},
+            </if>
+            <if test="filePath != null">
+                #{filePath,jdbcType=VARCHAR},
+            </if>
+            <if test="fileName != null">
+                #{fileName,jdbcType=VARCHAR},
+            </if>
+            <if test="fileSize != null">
+                #{fileSize,jdbcType=BIGINT},
+            </if>
+            <if test="fileType != null">
+                #{fileType,jdbcType=VARCHAR},
+            </if>
+            <if test="downloadCount != null">
+                #{downloadCount,jdbcType=INTEGER},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=TINYINT},
+            </if>
+            <if test="createTime != null">
+                #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+        </trim>
+    </insert>
+
+    <update id="updateByPrimaryKeySelective" parameterType="com.gxjy.entity.TeachingMaterial">
+        update teaching_material
+        <set>
+            <if test="courseId != null">
+                course_id = #{courseId,jdbcType=INTEGER},
+            </if>
+            <if test="teacherId != null">
+                teacher_id = #{teacherId,jdbcType=INTEGER},
+            </if>
+            <if test="title != null">
+                title = #{title,jdbcType=VARCHAR},
+            </if>
+            <if test="description != null">
+                description = #{description,jdbcType=VARCHAR},
+            </if>
+            <if test="filePath != null">
+                file_path = #{filePath,jdbcType=VARCHAR},
+            </if>
+            <if test="fileName != null">
+                file_name = #{fileName,jdbcType=VARCHAR},
+            </if>
+            <if test="fileSize != null">
+                file_size = #{fileSize,jdbcType=BIGINT},
+            </if>
+            <if test="fileType != null">
+                file_type = #{fileType,jdbcType=VARCHAR},
+            </if>
+            <if test="downloadCount != null">
+                download_count = #{downloadCount,jdbcType=INTEGER},
+            </if>
+            <if test="status != null">
+                status = #{status,jdbcType=TINYINT},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+        </set>
+        where material_id = #{materialId,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.gxjy.entity.TeachingMaterial">
+        update teaching_material
+        set course_id = #{courseId,jdbcType=INTEGER},
+            teacher_id = #{teacherId,jdbcType=INTEGER},
+            title = #{title,jdbcType=VARCHAR},
+            description = #{description,jdbcType=VARCHAR},
+            file_path = #{filePath,jdbcType=VARCHAR},
+            file_name = #{fileName,jdbcType=VARCHAR},
+            file_size = #{fileSize,jdbcType=BIGINT},
+            file_type = #{fileType,jdbcType=VARCHAR},
+            download_count = #{downloadCount,jdbcType=INTEGER},
+            status = #{status,jdbcType=TINYINT},
+            update_time = #{updateTime,jdbcType=TIMESTAMP}
+        where material_id = #{materialId,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateStatus">
+        update teaching_material set status = #{status} where material_id = #{materialId}
+    </update>
+
+    <update id="incrementDownloadCount">
+        update teaching_material set download_count = download_count + 1 where material_id = #{materialId}
+    </update>
+</mapper>
