@@ -1,5 +1,6 @@
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\entity\Score.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\service\UserService.java
+D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\service\TeachingMaterialService.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\CourseMapper.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\TeacherMapper.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\service\impl\UserServiceImpl.java
@@ -18,6 +19,7 @@ D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\exception\GlobalExceptio
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\controller\StudentCourseController.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\StudentMapper.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\service\ScoreService.java
+D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\service\impl\TeachingMaterialServiceImpl.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\interceptor\LoginInterceptor.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\entity\Major.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\TeachingMaterialMapper.java
@@ -32,7 +34,9 @@ D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\CourseNoticeMapper.j
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\ScoreMapper.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\service\CourseService.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\dao\CourseSelectionMapper.java
+D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\controller\AdminController.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\service\impl\StudentServiceImpl.java
+D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\controller\TeacherController.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\entity\UserRole.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\service\CourseSelectionService.java
 D:\githubli\GaoXiaoJiaoXueGuanLi\src\main\java\com\gxjy\entity\Course.java

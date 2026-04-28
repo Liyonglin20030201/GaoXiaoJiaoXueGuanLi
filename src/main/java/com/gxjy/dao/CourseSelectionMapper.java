@@ -35,4 +35,6 @@ public interface CourseSelectionMapper {
     int updateStatus(@Param("selectionId") Integer selectionId, @Param("status") Integer status);
 
     int selectCountByCourseId(@Param("courseId") Integer courseId);
+
+    int selectTotalCount();
 }
