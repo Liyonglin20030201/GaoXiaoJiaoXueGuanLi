@@ -11,7 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class ClassroomServiceImpl implements ClassroomService {
@@ -131,7 +133,7 @@ public class ClassroomServiceImpl implements ClassroomService {
             return false;
         }
         
-        List<ClassroomSchedule> conflicts = classroomScheduleMapper.selectConflictingSchedules(
+        List<ClassroomSchedule> potentialConflicts = classroomScheduleMapper.selectConflictingSchedules(
                 schedule.getClassroomId(),
                 schedule.getDayOfWeek(),
                 schedule.getStartSection(),
@@ -140,7 +142,117 @@ public class ClassroomServiceImpl implements ClassroomService {
                 excludeScheduleId
         );
         
-        return conflicts != null && !conflicts.isEmpty();
+        if (potentialConflicts == null || potentialConflicts.isEmpty()) {
+            return false;
+        }
+        
+        for (ClassroomSchedule existing : potentialConflicts) {
+            if (hasWeekOverlap(schedule.getWeeks(), existing.getWeeks())) {
+                return true;
+            }
+        }
+        
+        return false;
+    }
+    
+    private boolean hasWeekOverlap(String weeks1, String weeks2) {
+        if (weeks1 == null || weeks2 == null) {
+            return true;
+        }
+        
+        weeks1 = weeks1.trim().toUpperCase();
+        weeks2 = weeks2.trim().toUpperCase();
+        
+        if (weeks1.isEmpty() || weeks2.isEmpty()) {
+            return true;
+        }
+        
+        if ("ALL".equals(weeks1) || "ALL".equals(weeks2)) {
+            return true;
+        }
+        
+        if ("ODD".equals(weeks1) && "EVEN".equals(weeks2)) {
+            return false;
+        }
+        if ("EVEN".equals(weeks1) && "ODD".equals(weeks2)) {
+            return false;
+        }
+        
+        if ("ODD".equals(weeks1)) {
+            return hasOddWeek(weeks2);
+        }
+        if ("EVEN".equals(weeks1)) {
+            return hasEvenWeek(weeks2);
+        }
+        if ("ODD".equals(weeks2)) {
+            return hasOddWeek(weeks1);
+        }
+        if ("EVEN".equals(weeks2)) {
+            return hasEvenWeek(weeks1);
+        }
+        
+        Set<Integer> set1 = parseWeeks(weeks1);
+        Set<Integer> set2 = parseWeeks(weeks2);
+        
+        for (Integer week : set1) {
+            if (set2.contains(week)) {
+                return true;
+            }
+        }
+        
+        return false;
+    }
+    
+    private Set<Integer> parseWeeks(String weeksStr) {
+        Set<Integer> weeks = new HashSet<>();
+        if (weeksStr == null || weeksStr.trim().isEmpty()) {
+            return weeks;
+        }
+        
+        String[] parts = weeksStr.trim().split(",");
+        for (String part : parts) {
+            part = part.trim();
+            if (!part.isEmpty()) {
+                try {
+                    if (part.contains("-")) {
+                        String[] range = part.split("-");
+                        if (range.length == 2) {
+                            int start = Integer.parseInt(range[0].trim());
+                            int end = Integer.parseInt(range[1].trim());
+                            for (int i = start; i <= end; i++) {
+                                weeks.add(i);
+                            }
+                        }
+                    } else {
+                        weeks.add(Integer.parseInt(part));
+                    }
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+            }
+        }
+        
+        return weeks;
+    }
+    
+    private boolean hasOddWeek(String weeksStr) {
+        Set<Integer> weeks = parseWeeks(weeksStr);
+        for (Integer week : weeks) {
+            if (week % 2 == 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    private boolean hasEvenWeek(String weeksStr) {
+        Set<Integer> weeks = parseWeeks(weeksStr);
+        for (Integer week : weeks) {
+            if (week % 2 == 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

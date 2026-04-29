@@ -138,10 +138,6 @@
           and (
               (start_section &lt;= #{endSection} and end_section &gt;= #{startSection})
           )
-          and (
-              weeks = 'ALL'
-              or find_in_set(#{weeks}, weeks) &gt; 0
-          )
     </select>
 
     <select id="selectByTimeRange" resultMap="ResultMapWithDetails">

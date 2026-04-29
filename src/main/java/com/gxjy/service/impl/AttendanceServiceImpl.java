@@ -362,11 +362,11 @@ public class AttendanceServiceImpl implements AttendanceService {
             }
 
             double attendanceRate = (presentCount + lateCount * 0.5) * 1.0 / totalCount;
-            BigDecimal usualScore = BigDecimal.valueOf(attendanceRate * 20).setScale(1, RoundingMode.HALF_UP);
+            BigDecimal attendanceScore = BigDecimal.valueOf(attendanceRate * 30).setScale(1, RoundingMode.HALF_UP);
 
             Score score = scoreMapper.selectByStudentAndCourse(studentId, courseId);
             if (score != null) {
-                score.setUsualScore(usualScore);
+                score.setAttendanceScore(attendanceScore);
                 score.setUpdateTime(new Date());
                 scoreMapper.updateByPrimaryKeySelective(score);
             }

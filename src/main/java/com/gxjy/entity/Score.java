@@ -12,6 +12,7 @@ public class Score implements Serializable {
     private Integer studentId;
     private Integer courseId;
     private BigDecimal usualScore;
+    private BigDecimal attendanceScore;
     private BigDecimal finalScore;
     private BigDecimal totalScore;
     private String scoreLevel;
@@ -64,6 +65,14 @@ public class Score implements Serializable {
 
     public void setUsualScore(BigDecimal usualScore) {
         this.usualScore = usualScore;
+    }
+
+    public BigDecimal getAttendanceScore() {
+        return attendanceScore;
+    }
+
+    public void setAttendanceScore(BigDecimal attendanceScore) {
+        this.attendanceScore = attendanceScore;
     }
 
     public BigDecimal getFinalScore() {
