@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gxjy.dao.AttendanceRecordMapper">
+    <resultMap id="BaseResultMap" type="com.gxjy.entity.AttendanceRecord">
+        <id column="record_id" jdbcType="INTEGER" property="recordId"/>
+        <result column="session_id" jdbcType="INTEGER" property="sessionId"/>
+        <result column="student_id" jdbcType="INTEGER" property="studentId"/>
+        <result column="course_id" jdbcType="INTEGER" property="courseId"/>
+        <result column="status" jdbcType="VARCHAR" property="status"/>
+        <result column="checkin_type" jdbcType="VARCHAR" property="checkinType"/>
+        <result column="checkin_time" jdbcType="TIMESTAMP" property="checkinTime"/>
+        <result column="longitude" jdbcType="VARCHAR" property="longitude"/>
+        <result column="latitude" jdbcType="VARCHAR" property="latitude"/>
+        <result column="distance" jdbcType="INTEGER" property="distance"/>
+        <result column="device_info" jdbcType="VARCHAR" property="deviceInfo"/>
+        <result column="remark" jdbcType="VARCHAR" property="remark"/>
+        <result column="score_impact" jdbcType="DECIMAL" property="scoreImpact"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="ResultMapWithDetails" type="com.gxjy.entity.AttendanceRecord" extends="BaseResultMap">
+        <association property="student" javaType="com.gxjy.entity.Student">
+            <id column="student_id" jdbcType="INTEGER" property="studentId"/>
+            <result column="student_no" jdbcType="VARCHAR" property="studentNo"/>
+            <result column="student_name" jdbcType="VARCHAR" property="user.realName"/>
+        </association>
+        <association property="session" javaType="com.gxjy.entity.AttendanceSession">
+            <id column="session_id" jdbcType="INTEGER" property="sessionId"/>
+            <result column="start_time" jdbcType="TIMESTAMP" property="startTime"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        record_id, session_id, student_id, course_id, status, checkin_type, checkin_time,
+        longitude, latitude, distance, device_info, remark, score_impact, create_time, update_time
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from attendance_record
+        where record_id = #{recordId,jdbcType=INTEGER}
+    </select>
+
+    <select id="selectBySessionId" resultMap="ResultMapWithDetails">
+        select ar.*, s.student_no, u.real_name as student_name
+        from attendance_record ar
+        left join student s on ar.student_id = s.student_id
+        left join users u on s.user_id = u.user_id
+        where ar.session_id = #{sessionId}
+        order by ar.create_time
+    </select>
+
+    <select id="selectByStudentAndCourse" resultMap="ResultMapWithDetails">
+        select ar.*, s.student_no, u.real_name as student_name, a.start_time
+        from attendance_record ar
+        left join student s on ar.student_id = s.student_id
+        left join users u on s.user_id = u.user_id
+        left join attendance_session a on ar.session_id = a.session_id
+        where ar.student_id = #{studentId}
+          and ar.course_id = #{courseId}
+        order by a.start_time desc
+    </select>
+
+    <select id="selectByStudentId" resultMap="ResultMapWithDetails">
+        select ar.*, s.student_no, u.real_name as student_name, c.course_name, a.start_time
+        from attendance_record ar
+        left join student s on ar.student_id = s.student_id
+        left join users u on s.user_id = u.user_id
+        left join course c on ar.course_id = c.course_id
+        left join attendance_session a on ar.session_id = a.session_id
+        where ar.student_id = #{studentId}
+        order by a.start_time desc
+    </select>
+
+    <select id="selectBySessionAndStudent" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from attendance_record
+        where session_id = #{sessionId}
+          and student_id = #{studentId}
+        limit 1
+    </select>
+
+    <select id="selectStatisticsByCourseId" resultType="java.util.Map">
+        select 
+            student_id,
+            count(*) as total_count,
+            sum(case when status = 'PRESENT' then 1 else 0 end) as present_count,
+            sum(case when status = 'LATE' then 1 else 0 end) as late_count,
+            sum(case when status = 'ABSENT' then 1 else 0 end) as absent_count,
+            sum(case when status = 'LEAVE' then 1 else 0 end) as leave_count,
+            round(sum(case when status = 'PRESENT' then 1 else 0 end) * 100.0 / count(*), 2) as attendance_rate
+        from attendance_record
+        where course_id = #{courseId}
+        group by student_id
+    </select>
+
+    <select id="selectStatisticsByStudentAndCourse" resultType="java.util.Map">
+        select 
+            count(*) as total_count,
+            sum(case when status = 'PRESENT' then 1 else 0 end) as present_count,
+            sum(case when status = 'LATE' then 1 else 0 end) as late_count,
+            sum(case when status = 'ABSENT' then 1 else 0 end) as absent_count,
+            sum(case when status = 'LEAVE' then 1 else 0 end) as leave_count,
+            round(sum(case when status = 'PRESENT' then 1 else 0 end) * 100.0 / count(*), 2) as attendance_rate
+        from attendance_record
+        where student_id = #{studentId}
+          and course_id = #{courseId}
+    </select>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+        delete from attendance_record
+        where record_id = #{recordId,jdbcType=INTEGER}
+    </delete>
+
+    <delete id="deleteBySessionId" parameterType="java.lang.Integer">
+        delete from attendance_record
+        where session_id = #{sessionId,jdbcType=INTEGER}
+    </delete>
+
+    <insert id="insert" parameterType="com.gxjy.entity.AttendanceRecord" useGeneratedKeys="true" keyProperty="recordId">
+        insert into attendance_record (session_id, student_id, course_id, status, checkin_type,
+        checkin_time, longitude, latitude, distance, device_info, remark, score_impact, create_time, update_time)
+        values (#{sessionId,jdbcType=INTEGER}, #{studentId,jdbcType=INTEGER}, #{courseId,jdbcType=INTEGER},
+        #{status,jdbcType=VARCHAR}, #{checkinType,jdbcType=VARCHAR}, #{checkinTime,jdbcType=TIMESTAMP},
+        #{longitude,jdbcType=VARCHAR}, #{latitude,jdbcType=VARCHAR}, #{distance,jdbcType=INTEGER},
+        #{deviceInfo,jdbcType=VARCHAR}, #{remark,jdbcType=VARCHAR}, #{scoreImpact,jdbcType=DECIMAL},
+        #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <insert id="insertSelective" parameterType="com.gxjy.entity.AttendanceRecord" useGeneratedKeys="true" keyProperty="recordId">
+        insert into attendance_record
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="sessionId != null">
+                session_id,
+            </if>
+            <if test="studentId != null">
+                student_id,
+            </if>
+            <if test="courseId != null">
+                course_id,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="checkinType != null">
+                checkin_type,
+            </if>
+            <if test="checkinTime != null">
+                checkin_time,
+            </if>
+            <if test="longitude != null">
+                longitude,
+            </if>
+            <if test="latitude != null">
+                latitude,
+            </if>
+            <if test="distance != null">
+                distance,
+            </if>
+            <if test="deviceInfo != null">
+                device_info,
+            </if>
+            <if test="remark != null">
+                remark,
+            </if>
+            <if test="scoreImpact != null">
+                score_impact,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="updateTime != null">
+                update_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="sessionId != null">
+                #{sessionId,jdbcType=INTEGER},
+            </if>
+            <if test="studentId != null">
+                #{studentId,jdbcType=INTEGER},
+            </if>
+            <if test="courseId != null">
+                #{courseId,jdbcType=INTEGER},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=VARCHAR},
+            </if>
+            <if test="checkinType != null">
+                #{checkinType,jdbcType=VARCHAR},
+            </if>
+            <if test="checkinTime != null">
+                #{checkinTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="longitude != null">
+                #{longitude,jdbcType=VARCHAR},
+            </if>
+            <if test="latitude != null">
+                #{latitude,jdbcType=VARCHAR},
+            </if>
+            <if test="distance != null">
+                #{distance,jdbcType=INTEGER},
+            </if>
+            <if test="deviceInfo != null">
+                #{deviceInfo,jdbcType=VARCHAR},
+            </if>
+            <if test="remark != null">
+                #{remark,jdbcType=VARCHAR},
+            </if>
+            <if test="scoreImpact != null">
+                #{scoreImpact,jdbcType=DECIMAL},
+            </if>
+            <if test="createTime != null">
+                #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+        </trim>
+    </insert>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        insert into attendance_record (session_id, student_id, course_id, status, checkin_type,
+        checkin_time, create_time, update_time)
+        values
+        <foreach collection="records" item="record" separator=",">
+            (#{record.sessionId,jdbcType=INTEGER}, #{record.studentId,jdbcType=INTEGER}, 
+            #{record.courseId,jdbcType=INTEGER}, #{record.status,jdbcType=VARCHAR}, 
+            #{record.checkinType,jdbcType=VARCHAR}, NOW(), NOW(), NOW())
+        </foreach>
+    </insert>
+
+    <update id="updateByPrimaryKeySelective" parameterType="com.gxjy.entity.AttendanceRecord">
+        update attendance_record
+        <set>
+            <if test="sessionId != null">
+                session_id = #{sessionId,jdbcType=INTEGER},
+            </if>
+            <if test="studentId != null">
+                student_id = #{studentId,jdbcType=INTEGER},
+            </if>
+            <if test="courseId != null">
+                course_id = #{courseId,jdbcType=INTEGER},
+            </if>
+            <if test="status != null">
+                status = #{status,jdbcType=VARCHAR},
+            </if>
+            <if test="checkinType != null">
+                checkin_type = #{checkinType,jdbcType=VARCHAR},
+            </if>
+            <if test="checkinTime != null">
+                checkin_time = #{checkinTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="longitude != null">
+                longitude = #{longitude,jdbcType=VARCHAR},
+            </if>
+            <if test="latitude != null">
+                latitude = #{latitude,jdbcType=VARCHAR},
+            </if>
+            <if test="distance != null">
+                distance = #{distance,jdbcType=INTEGER},
+            </if>
+            <if test="deviceInfo != null">
+                device_info = #{deviceInfo,jdbcType=VARCHAR},
+            </if>
+            <if test="remark != null">
+                remark = #{remark,jdbcType=VARCHAR},
+            </if>
+            <if test="scoreImpact != null">
+                score_impact = #{scoreImpact,jdbcType=DECIMAL},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+        </set>
+        where record_id = #{recordId,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.gxjy.entity.AttendanceRecord">
+        update attendance_record
+        set session_id = #{sessionId,jdbcType=INTEGER},
+            student_id = #{studentId,jdbcType=INTEGER},
+            course_id = #{courseId,jdbcType=INTEGER},
+            status = #{status,jdbcType=VARCHAR},
+            checkin_type = #{checkinType,jdbcType=VARCHAR},
+            checkin_time = #{checkinTime,jdbcType=TIMESTAMP},
+            longitude = #{longitude,jdbcType=VARCHAR},
+            latitude = #{latitude,jdbcType=VARCHAR},
+            distance = #{distance,jdbcType=INTEGER},
+            device_info = #{deviceInfo,jdbcType=VARCHAR},
+            remark = #{remark,jdbcType=VARCHAR},
+            score_impact = #{scoreImpact,jdbcType=DECIMAL},
+            update_time = #{updateTime,jdbcType=TIMESTAMP}
+        where record_id = #{recordId,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateStatus">
+        update attendance_record set status = #{status}, update_time = NOW()
+        where record_id = #{recordId}
+    </update>
+</mapper>
