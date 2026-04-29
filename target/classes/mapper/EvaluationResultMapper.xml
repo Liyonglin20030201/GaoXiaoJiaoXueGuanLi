@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gxjy.dao.EvaluationResultMapper">
+    <resultMap id="BaseResultMap" type="com.gxjy.entity.EvaluationResult">
+        <id column="result_id" jdbcType="INTEGER" property="resultId"/>
+        <result column="evaluation_id" jdbcType="INTEGER" property="evaluationId"/>
+        <result column="item_id" jdbcType="INTEGER" property="itemId"/>
+        <result column="score" jdbcType="INTEGER" property="score"/>
+        <result column="text_content" jdbcType="LONGVARCHAR" property="textContent"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+    </resultMap>
+
+    <resultMap id="ResultMapWithItem" type="com.gxjy.entity.EvaluationResult" extends="BaseResultMap">
+        <association property="evaluationItem" javaType="com.gxjy.entity.EvaluationItem">
+            <id column="item_id" jdbcType="INTEGER" property="itemId"/>
+            <result column="item_name" jdbcType="VARCHAR" property="itemName"/>
+            <result column="item_description" jdbcType="VARCHAR" property="itemDescription"/>
+            <result column="item_weight" jdbcType="DECIMAL" property="itemWeight"/>
+            <result column="item_type" jdbcType="VARCHAR" property="itemType"/>
+            <result column="max_score" jdbcType="INTEGER" property="maxScore"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        result_id, evaluation_id, item_id, score, text_content, create_time
+    </sql>
+
+    <select id="selectByEvaluationId" resultMap="ResultMapWithItem">
+        select er.*, ei.item_name, ei.item_description, ei.item_weight, ei.item_type, ei.max_score
+        from evaluation_result er
+        left join evaluation_item ei on er.item_id = ei.item_id
+        where er.evaluation_id = #{evaluationId}
+        order by ei.sort_order asc
+    </select>
+
+    <select id="selectByEvaluationAndItem" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from evaluation_result
+        where evaluation_id = #{evaluationId} and item_id = #{itemId}
+    </select>
+
+    <insert id="insert" parameterType="com.gxjy.entity.EvaluationResult" useGeneratedKeys="true" keyProperty="resultId">
+        insert into evaluation_result (evaluation_id, item_id, score, text_content, create_time)
+        values (#{evaluationId,jdbcType=INTEGER}, #{itemId,jdbcType=INTEGER}, 
+        #{score,jdbcType=INTEGER}, #{textContent,jdbcType=LONGVARCHAR}, #{createTime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <update id="updateByPrimaryKey" parameterType="com.gxjy.entity.EvaluationResult">
+        update evaluation_result
+        set evaluation_id = #{evaluationId,jdbcType=INTEGER},
+            item_id = #{itemId,jdbcType=INTEGER},
+            score = #{score,jdbcType=INTEGER},
+            text_content = #{textContent,jdbcType=LONGVARCHAR}
+        where result_id = #{resultId,jdbcType=INTEGER}
+    </update>
+
+    <delete id="deleteByEvaluationId" parameterType="java.lang.Integer">
+        delete from evaluation_result
+        where evaluation_id = #{evaluationId}
+    </delete>
+</mapper>

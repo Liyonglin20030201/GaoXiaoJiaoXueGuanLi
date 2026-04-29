@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gxjy.dao.DiscussionAttachmentMapper">
+    <resultMap id="BaseResultMap" type="com.gxjy.entity.DiscussionAttachment">
+        <id column="attachment_id" jdbcType="INTEGER" property="attachmentId"/>
+        <result column="post_id" jdbcType="INTEGER" property="postId"/>
+        <result column="reply_id" jdbcType="INTEGER" property="replyId"/>
+        <result column="file_path" jdbcType="VARCHAR" property="filePath"/>
+        <result column="file_name" jdbcType="VARCHAR" property="fileName"/>
+        <result column="file_size" jdbcType="BIGINT" property="fileSize"/>
+        <result column="file_type" jdbcType="VARCHAR" property="fileType"/>
+        <result column="download_count" jdbcType="INTEGER" property="downloadCount"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        attachment_id, post_id, reply_id, file_path, file_name, file_size, file_type, 
+        download_count, create_time
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from discussion_attachment
+        where attachment_id = #{attachmentId,jdbcType=INTEGER}
+    </select>
+
+    <select id="selectByPostId" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from discussion_attachment
+        where post_id = #{postId}
+        order by create_time asc
+    </select>
+
+    <select id="selectByReplyId" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from discussion_attachment
+        where reply_id = #{replyId}
+        order by create_time asc
+    </select>
+
+    <insert id="insert" parameterType="com.gxjy.entity.DiscussionAttachment" useGeneratedKeys="true" keyProperty="attachmentId">
+        insert into discussion_attachment (post_id, reply_id, file_path, file_name, file_size, 
+        file_type, download_count, create_time)
+        values (#{postId,jdbcType=INTEGER}, #{replyId,jdbcType=INTEGER}, 
+        #{filePath,jdbcType=VARCHAR}, #{fileName,jdbcType=VARCHAR}, 
+        #{fileSize,jdbcType=BIGINT}, #{fileType,jdbcType=VARCHAR}, 
+        #{downloadCount,jdbcType=INTEGER}, #{createTime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <update id="updateByPrimaryKey" parameterType="com.gxjy.entity.DiscussionAttachment">
+        update discussion_attachment
+        set post_id = #{postId,jdbcType=INTEGER},
+            reply_id = #{replyId,jdbcType=INTEGER},
+            file_path = #{filePath,jdbcType=VARCHAR},
+            file_name = #{fileName,jdbcType=VARCHAR},
+            file_size = #{fileSize,jdbcType=BIGINT},
+            file_type = #{fileType,jdbcType=VARCHAR},
+            download_count = #{downloadCount,jdbcType=INTEGER}
+        where attachment_id = #{attachmentId,jdbcType=INTEGER}
+    </update>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+        delete from discussion_attachment
+        where attachment_id = #{attachmentId,jdbcType=INTEGER}
+    </delete>
+
+    <update id="incrementDownloadCount">
+        update discussion_attachment
+        set download_count = download_count + 1
+        where attachment_id = #{attachmentId}
+    </update>
+</mapper>
