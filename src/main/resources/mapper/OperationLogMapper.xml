@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gxjy.dao.OperationLogMapper">
+    <resultMap id="BaseResultMap" type="com.gxjy.entity.OperationLog">
+        <id column="log_id" jdbcType="INTEGER" property="logId"/>
+        <result column="user_id" jdbcType="INTEGER" property="userId"/>
+        <result column="username" jdbcType="VARCHAR" property="username"/>
+        <result column="operation" jdbcType="VARCHAR" property="operation"/>
+        <result column="method" jdbcType="VARCHAR" property="method"/>
+        <result column="params" jdbcType="LONGVARCHAR" property="params"/>
+        <result column="ip" jdbcType="VARCHAR" property="ip"/>
+        <result column="status" jdbcType="TINYINT" property="status"/>
+        <result column="error_msg" jdbcType="LONGVARCHAR" property="errorMsg"/>
+        <result column="operation_time" jdbcType="TIMESTAMP" property="operationTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        log_id, user_id, username, operation, method, params, ip, status, error_msg, operation_time
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from operation_log
+        where log_id = #{logId,jdbcType=INTEGER}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from operation_log
+        order by operation_time desc
+    </select>
+
+    <select id="selectByPage" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from operation_log
+        <where>
+            <if test="username != null and username != ''">
+                and username like concat('%', #{username}, '%')
+            </if>
+            <if test="operation != null and operation != ''">
+                and operation like concat('%', #{operation}, '%')
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                and operation_time >= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                and operation_time <= concat(#{endTime}, ' 23:59:59')
+            </if>
+        </where>
+        order by operation_time desc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="java.lang.Integer">
+        select count(*)
+        from operation_log
+        <where>
+            <if test="username != null and username != ''">
+                and username like concat('%', #{username}, '%')
+            </if>
+            <if test="operation != null and operation != ''">
+                and operation like concat('%', #{operation}, '%')
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                and operation_time >= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                and operation_time <= concat(#{endTime}, ' 23:59:59')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from operation_log
+        where user_id = #{userId}
+        order by operation_time desc
+    </select>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+        delete from operation_log
+        where log_id = #{logId,jdbcType=INTEGER}
+    </delete>
+
+    <delete id="deleteByTime">
+        delete from operation_log
+        where operation_time < date_sub(now(), interval #{days} day)
+    </delete>
+
+    <insert id="insert" parameterType="com.gxjy.entity.OperationLog" useGeneratedKeys="true" keyProperty="logId">
+        insert into operation_log (user_id, username, operation, method, params, ip, status, error_msg, operation_time)
+        values (#{userId,jdbcType=INTEGER}, #{username,jdbcType=VARCHAR}, #{operation,jdbcType=VARCHAR}, 
+        #{method,jdbcType=VARCHAR}, #{params,jdbcType=LONGVARCHAR}, #{ip,jdbcType=VARCHAR}, 
+        #{status,jdbcType=TINYINT}, #{errorMsg,jdbcType=LONGVARCHAR}, #{operationTime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <insert id="insertSelective" parameterType="com.gxjy.entity.OperationLog" useGeneratedKeys="true" keyProperty="logId">
+        insert into operation_log
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">
+                user_id,
+            </if>
+            <if test="username != null">
+                username,
+            </if>
+            <if test="operation != null">
+                operation,
+            </if>
+            <if test="method != null">
+                method,
+            </if>
+            <if test="params != null">
+                params,
+            </if>
+            <if test="ip != null">
+                ip,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="errorMsg != null">
+                error_msg,
+            </if>
+            <if test="operationTime != null">
+                operation_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">
+                #{userId,jdbcType=INTEGER},
+            </if>
+            <if test="username != null">
+                #{username,jdbcType=VARCHAR},
+            </if>
+            <if test="operation != null">
+                #{operation,jdbcType=VARCHAR},
+            </if>
+            <if test="method != null">
+                #{method,jdbcType=VARCHAR},
+            </if>
+            <if test="params != null">
+                #{params,jdbcType=LONGVARCHAR},
+            </if>
+            <if test="ip != null">
+                #{ip,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=TINYINT},
+            </if>
+            <if test="errorMsg != null">
+                #{errorMsg,jdbcType=LONGVARCHAR},
+            </if>
+            <if test="operationTime != null">
+                #{operationTime,jdbcType=TIMESTAMP},
+            </if>
+        </trim>
+    </insert>
+
+    <update id="updateByPrimaryKeySelective" parameterType="com.gxjy.entity.OperationLog">
+        update operation_log
+        <set>
+            <if test="userId != null">
+                user_id = #{userId,jdbcType=INTEGER},
+            </if>
+            <if test="username != null">
+                username = #{username,jdbcType=VARCHAR},
+            </if>
+            <if test="operation != null">
+                operation = #{operation,jdbcType=VARCHAR},
+            </if>
+            <if test="method != null">
+                method = #{method,jdbcType=VARCHAR},
+            </if>
+            <if test="params != null">
+                params = #{params,jdbcType=LONGVARCHAR},
+            </if>
+            <if test="ip != null">
+                ip = #{ip,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                status = #{status,jdbcType=TINYINT},
+            </if>
+            <if test="errorMsg != null">
+                error_msg = #{errorMsg,jdbcType=LONGVARCHAR},
+            </if>
+            <if test="operationTime != null">
+                operation_time = #{operationTime,jdbcType=TIMESTAMP},
+            </if>
+        </set>
+        where log_id = #{logId,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.gxjy.entity.OperationLog">
+        update operation_log
+        set user_id = #{userId,jdbcType=INTEGER},
+            username = #{username,jdbcType=VARCHAR},
+            operation = #{operation,jdbcType=VARCHAR},
+            method = #{method,jdbcType=VARCHAR},
+            params = #{params,jdbcType=LONGVARCHAR},
+            ip = #{ip,jdbcType=VARCHAR},
+            status = #{status,jdbcType=TINYINT},
+            error_msg = #{errorMsg,jdbcType=LONGVARCHAR},
+            operation_time = #{operationTime,jdbcType=TIMESTAMP}
+        where log_id = #{logId,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateByPrimaryKeyWithBLOBs" parameterType="com.gxjy.entity.OperationLog">
+        update operation_log
+        set user_id = #{userId,jdbcType=INTEGER},
+            username = #{username,jdbcType=VARCHAR},
+            operation = #{operation,jdbcType=VARCHAR},
+            method = #{method,jdbcType=VARCHAR},
+            params = #{params,jdbcType=LONGVARCHAR},
+            ip = #{ip,jdbcType=VARCHAR},
+            status = #{status,jdbcType=TINYINT},
+            error_msg = #{errorMsg,jdbcType=LONGVARCHAR},
+            operation_time = #{operationTime,jdbcType=TIMESTAMP}
+        where log_id = #{logId,jdbcType=INTEGER}
+    </update>
+</mapper>

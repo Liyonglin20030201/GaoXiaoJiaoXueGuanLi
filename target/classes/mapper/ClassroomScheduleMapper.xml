@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gxjy.dao.ClassroomScheduleMapper">
+    <resultMap id="BaseResultMap" type="com.gxjy.entity.ClassroomSchedule">
+        <id column="schedule_id" jdbcType="INTEGER" property="scheduleId"/>
+        <result column="classroom_id" jdbcType="INTEGER" property="classroomId"/>
+        <result column="course_id" jdbcType="INTEGER" property="courseId"/>
+        <result column="teacher_id" jdbcType="INTEGER" property="teacherId"/>
+        <result column="day_of_week" jdbcType="VARCHAR" property="dayOfWeek"/>
+        <result column="start_section" jdbcType="VARCHAR" property="startSection"/>
+        <result column="end_section" jdbcType="VARCHAR" property="endSection"/>
+        <result column="start_date" jdbcType="DATE" property="startDate"/>
+        <result column="end_date" jdbcType="DATE" property="endDate"/>
+        <result column="weeks" jdbcType="VARCHAR" property="weeks"/>
+        <result column="semester" jdbcType="VARCHAR" property="semester"/>
+        <result column="description" jdbcType="LONGVARCHAR" property="description"/>
+        <result column="status" jdbcType="TINYINT" property="status"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="ResultMapWithDetails" type="com.gxjy.entity.ClassroomSchedule" extends="BaseResultMap">
+        <association property="classroom" javaType="com.gxjy.entity.Classroom">
+            <id column="classroom_id" jdbcType="INTEGER" property="classroomId"/>
+            <result column="classroom_no" jdbcType="VARCHAR" property="classroomNo"/>
+            <result column="building" jdbcType="VARCHAR" property="building"/>
+            <result column="capacity" jdbcType="INTEGER" property="capacity"/>
+        </association>
+        <association property="course" javaType="com.gxjy.entity.Course">
+            <id column="course_id" jdbcType="INTEGER" property="courseId"/>
+            <result column="course_name" jdbcType="VARCHAR" property="courseName"/>
+            <result column="course_code" jdbcType="VARCHAR" property="courseCode"/>
+        </association>
+        <association property="teacher" javaType="com.gxjy.entity.Teacher">
+            <id column="teacher_id" jdbcType="INTEGER" property="teacherId"/>
+            <result column="teacher_name" jdbcType="VARCHAR" property="user.realName"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        schedule_id, classroom_id, course_id, teacher_id, day_of_week, start_section,
+        end_section, start_date, end_date, weeks, semester, description, status,
+        create_time, update_time
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from classroom_schedule
+        where schedule_id = #{scheduleId,jdbcType=INTEGER}
+    </select>
+
+    <select id="selectAll" resultMap="ResultMapWithDetails">
+        select cs.*, c.classroom_no, c.building, c.capacity,
+               co.course_name, co.course_code, u.real_name as teacher_name
+        from classroom_schedule cs
+        left join classroom c on cs.classroom_id = c.classroom_id
+        left join course co on cs.course_id = co.course_id
+        left join teacher t on cs.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        order by cs.create_time desc
+    </select>
+
+    <select id="selectByPage" resultMap="ResultMapWithDetails">
+        select cs.*, c.classroom_no, c.building, c.capacity,
+               co.course_name, co.course_code, u.real_name as teacher_name
+        from classroom_schedule cs
+        left join classroom c on cs.classroom_id = c.classroom_id
+        left join course co on cs.course_id = co.course_id
+        left join teacher t on cs.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        <where>
+            <if test="classroomId != null">
+                and cs.classroom_id = #{classroomId}
+            </if>
+            <if test="courseId != null">
+                and cs.course_id = #{courseId}
+            </if>
+            <if test="semester != null and semester != ''">
+                and cs.semester = #{semester}
+            </if>
+        </where>
+        order by cs.create_time desc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="java.lang.Integer">
+        select count(*)
+        from classroom_schedule cs
+        <where>
+            <if test="classroomId != null">
+                and cs.classroom_id = #{classroomId}
+            </if>
+            <if test="courseId != null">
+                and cs.course_id = #{courseId}
+            </if>
+            <if test="semester != null and semester != ''">
+                and cs.semester = #{semester}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectByClassroomId" resultMap="ResultMapWithDetails">
+        select cs.*, c.classroom_no, c.building, c.capacity,
+               co.course_name, co.course_code, u.real_name as teacher_name
+        from classroom_schedule cs
+        left join classroom c on cs.classroom_id = c.classroom_id
+        left join course co on cs.course_id = co.course_id
+        left join teacher t on cs.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        where cs.classroom_id = #{classroomId}
+        order by cs.day_of_week, cs.start_section
+    </select>
+
+    <select id="selectByCourseId" resultMap="ResultMapWithDetails">
+        select cs.*, c.classroom_no, c.building, c.capacity,
+               co.course_name, co.course_code, u.real_name as teacher_name
+        from classroom_schedule cs
+        left join classroom c on cs.classroom_id = c.classroom_id
+        left join course co on cs.course_id = co.course_id
+        left join teacher t on cs.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        where cs.course_id = #{courseId}
+        order by cs.day_of_week, cs.start_section
+    </select>
+
+    <select id="selectConflictingSchedules" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from classroom_schedule
+        where classroom_id = #{classroomId}
+          and day_of_week = #{dayOfWeek}
+          and status = 1
+          <if test="excludeScheduleId != null">
+              and schedule_id != #{excludeScheduleId}
+          </if>
+          and (
+              (start_section &lt;= #{endSection} and end_section &gt;= #{startSection})
+          )
+    </select>
+
+    <select id="selectByTimeRange" resultMap="ResultMapWithDetails">
+        select cs.*, c.classroom_no, c.building, c.capacity,
+               co.course_name, co.course_code, u.real_name as teacher_name
+        from classroom_schedule cs
+        left join classroom c on cs.classroom_id = c.classroom_id
+        left join course co on cs.course_id = co.course_id
+        left join teacher t on cs.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        where cs.classroom_id = #{classroomId}
+          and cs.day_of_week = #{dayOfWeek}
+          and cs.status = 1
+          and (cs.start_section &lt;= #{endSection} and cs.end_section &gt;= #{startSection})
+        order by cs.start_section
+    </select>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+        delete from classroom_schedule
+        where schedule_id = #{scheduleId,jdbcType=INTEGER}
+    </delete>
+
+    <delete id="deleteByCourseId" parameterType="java.lang.Integer">
+        delete from classroom_schedule
+        where course_id = #{courseId,jdbcType=INTEGER}
+    </delete>
+
+    <insert id="insert" parameterType="com.gxjy.entity.ClassroomSchedule" useGeneratedKeys="true" keyProperty="scheduleId">
+        insert into classroom_schedule (classroom_id, course_id, teacher_id, day_of_week, 
+        start_section, end_section, start_date, end_date, weeks, semester, 
+        description, status, create_time, update_time)
+        values (#{classroomId,jdbcType=INTEGER}, #{courseId,jdbcType=INTEGER}, 
+        #{teacherId,jdbcType=INTEGER}, #{dayOfWeek,jdbcType=VARCHAR}, 
+        #{startSection,jdbcType=VARCHAR}, #{endSection,jdbcType=VARCHAR}, 
+        #{startDate,jdbcType=DATE}, #{endDate,jdbcType=DATE}, 
+        #{weeks,jdbcType=VARCHAR}, #{semester,jdbcType=VARCHAR}, 
+        #{description,jdbcType=LONGVARCHAR}, #{status,jdbcType=TINYINT}, 
+        #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <insert id="insertSelective" parameterType="com.gxjy.entity.ClassroomSchedule" useGeneratedKeys="true" keyProperty="scheduleId">
+        insert into classroom_schedule
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="classroomId != null">
+                classroom_id,
+            </if>
+            <if test="courseId != null">
+                course_id,
+            </if>
+            <if test="teacherId != null">
+                teacher_id,
+            </if>
+            <if test="dayOfWeek != null">
+                day_of_week,
+            </if>
+            <if test="startSection != null">
+                start_section,
+            </if>
+            <if test="endSection != null">
+                end_section,
+            </if>
+            <if test="startDate != null">
+                start_date,
+            </if>
+            <if test="endDate != null">
+                end_date,
+            </if>
+            <if test="weeks != null">
+                weeks,
+            </if>
+            <if test="semester != null">
+                semester,
+            </if>
+            <if test="description != null">
+                description,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="updateTime != null">
+                update_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="classroomId != null">
+                #{classroomId,jdbcType=INTEGER},
+            </if>
+            <if test="courseId != null">
+                #{courseId,jdbcType=INTEGER},
+            </if>
+            <if test="teacherId != null">
+                #{teacherId,jdbcType=INTEGER},
+            </if>
+            <if test="dayOfWeek != null">
+                #{dayOfWeek,jdbcType=VARCHAR},
+            </if>
+            <if test="startSection != null">
+                #{startSection,jdbcType=VARCHAR},
+            </if>
+            <if test="endSection != null">
+                #{endSection,jdbcType=VARCHAR},
+            </if>
+            <if test="startDate != null">
+                #{startDate,jdbcType=DATE},
+            </if>
+            <if test="endDate != null">
+                #{endDate,jdbcType=DATE},
+            </if>
+            <if test="weeks != null">
+                #{weeks,jdbcType=VARCHAR},
+            </if>
+            <if test="semester != null">
+                #{semester,jdbcType=VARCHAR},
+            </if>
+            <if test="description != null">
+                #{description,jdbcType=LONGVARCHAR},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=TINYINT},
+            </if>
+            <if test="createTime != null">
+                #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+        </trim>
+    </insert>
+
+    <update id="updateByPrimaryKeySelective" parameterType="com.gxjy.entity.ClassroomSchedule">
+        update classroom_schedule
+        <set>
+            <if test="classroomId != null">
+                classroom_id = #{classroomId,jdbcType=INTEGER},
+            </if>
+            <if test="courseId != null">
+                course_id = #{courseId,jdbcType=INTEGER},
+            </if>
+            <if test="teacherId != null">
+                teacher_id = #{teacherId,jdbcType=INTEGER},
+            </if>
+            <if test="dayOfWeek != null">
+                day_of_week = #{dayOfWeek,jdbcType=VARCHAR},
+            </if>
+            <if test="startSection != null">
+                start_section = #{startSection,jdbcType=VARCHAR},
+            </if>
+            <if test="endSection != null">
+                end_section = #{endSection,jdbcType=VARCHAR},
+            </if>
+            <if test="startDate != null">
+                start_date = #{startDate,jdbcType=DATE},
+            </if>
+            <if test="endDate != null">
+                end_date = #{endDate,jdbcType=DATE},
+            </if>
+            <if test="weeks != null">
+                weeks = #{weeks,jdbcType=VARCHAR},
+            </if>
+            <if test="semester != null">
+                semester = #{semester,jdbcType=VARCHAR},
+            </if>
+            <if test="description != null">
+                description = #{description,jdbcType=LONGVARCHAR},
+            </if>
+            <if test="status != null">
+                status = #{status,jdbcType=TINYINT},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+        </set>
+        where schedule_id = #{scheduleId,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.gxjy.entity.ClassroomSchedule">
+        update classroom_schedule
+        set classroom_id = #{classroomId,jdbcType=INTEGER},
+            course_id = #{courseId,jdbcType=INTEGER},
+            teacher_id = #{teacherId,jdbcType=INTEGER},
+            day_of_week = #{dayOfWeek,jdbcType=VARCHAR},
+            start_section = #{startSection,jdbcType=VARCHAR},
+            end_section = #{endSection,jdbcType=VARCHAR},
+            start_date = #{startDate,jdbcType=DATE},
+            end_date = #{endDate,jdbcType=DATE},
+            weeks = #{weeks,jdbcType=VARCHAR},
+            semester = #{semester,jdbcType=VARCHAR},
+            description = #{description,jdbcType=LONGVARCHAR},
+            status = #{status,jdbcType=TINYINT},
+            update_time = #{updateTime,jdbcType=TIMESTAMP}
+        where schedule_id = #{scheduleId,jdbcType=INTEGER}
+    </update>
+</mapper>

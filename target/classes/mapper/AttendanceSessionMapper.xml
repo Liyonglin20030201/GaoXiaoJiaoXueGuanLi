@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gxjy.dao.AttendanceSessionMapper">
+    <resultMap id="BaseResultMap" type="com.gxjy.entity.AttendanceSession">
+        <id column="session_id" jdbcType="INTEGER" property="sessionId"/>
+        <result column="course_id" jdbcType="INTEGER" property="courseId"/>
+        <result column="teacher_id" jdbcType="INTEGER" property="teacherId"/>
+        <result column="session_type" jdbcType="VARCHAR" property="sessionType"/>
+        <result column="checkin_type" jdbcType="VARCHAR" property="checkinType"/>
+        <result column="longitude" jdbcType="VARCHAR" property="longitude"/>
+        <result column="latitude" jdbcType="VARCHAR" property="latitude"/>
+        <result column="range_meters" jdbcType="INTEGER" property="rangeMeters"/>
+        <result column="start_time" jdbcType="TIMESTAMP" property="startTime"/>
+        <result column="end_time" jdbcType="TIMESTAMP" property="endTime"/>
+        <result column="actual_end_time" jdbcType="TIMESTAMP" property="actualEndTime"/>
+        <result column="qr_code" jdbcType="VARCHAR" property="qrCode"/>
+        <result column="total_count" jdbcType="INTEGER" property="totalCount"/>
+        <result column="present_count" jdbcType="INTEGER" property="presentCount"/>
+        <result column="absent_count" jdbcType="INTEGER" property="absentCount"/>
+        <result column="late_count" jdbcType="INTEGER" property="lateCount"/>
+        <result column="leave_count" jdbcType="INTEGER" property="leaveCount"/>
+        <result column="status" jdbcType="TINYINT" property="status"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="ResultMapWithDetails" type="com.gxjy.entity.AttendanceSession" extends="BaseResultMap">
+        <association property="course" javaType="com.gxjy.entity.Course">
+            <id column="course_id" jdbcType="INTEGER" property="courseId"/>
+            <result column="course_name" jdbcType="VARCHAR" property="courseName"/>
+            <result column="course_code" jdbcType="VARCHAR" property="courseCode"/>
+        </association>
+        <association property="teacher" javaType="com.gxjy.entity.Teacher">
+            <id column="teacher_id" jdbcType="INTEGER" property="teacherId"/>
+            <result column="teacher_name" jdbcType="VARCHAR" property="user.realName"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        session_id, course_id, teacher_id, session_type, checkin_type, longitude, latitude,
+        range_meters, start_time, end_time, actual_end_time, qr_code, total_count,
+        present_count, absent_count, late_count, leave_count, status, create_time, update_time
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from attendance_session
+        where session_id = #{sessionId,jdbcType=INTEGER}
+    </select>
+
+    <select id="selectAll" resultMap="ResultMapWithDetails">
+        select as.*, c.course_name, c.course_code, u.real_name as teacher_name
+        from attendance_session as
+        left join course c on as.course_id = c.course_id
+        left join teacher t on as.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        order by as.create_time desc
+    </select>
+
+    <select id="selectByPage" resultMap="ResultMapWithDetails">
+        select as.*, c.course_name, c.course_code, u.real_name as teacher_name
+        from attendance_session as
+        left join course c on as.course_id = c.course_id
+        left join teacher t on as.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        <where>
+            <if test="teacherId != null">
+                and as.teacher_id = #{teacherId}
+            </if>
+            <if test="courseId != null">
+                and as.course_id = #{courseId}
+            </if>
+            <if test="status != null">
+                and as.status = #{status}
+            </if>
+        </where>
+        order by as.create_time desc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="java.lang.Integer">
+        select count(*)
+        from attendance_session as
+        <where>
+            <if test="teacherId != null">
+                and as.teacher_id = #{teacherId}
+            </if>
+            <if test="courseId != null">
+                and as.course_id = #{courseId}
+            </if>
+            <if test="status != null">
+                and as.status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectByTeacherId" resultMap="ResultMapWithDetails">
+        select as.*, c.course_name, c.course_code, u.real_name as teacher_name
+        from attendance_session as
+        left join course c on as.course_id = c.course_id
+        left join teacher t on as.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        where as.teacher_id = #{teacherId}
+        order by as.create_time desc
+    </select>
+
+    <select id="selectByCourseId" resultMap="ResultMapWithDetails">
+        select as.*, c.course_name, c.course_code, u.real_name as teacher_name
+        from attendance_session as
+        left join course c on as.course_id = c.course_id
+        left join teacher t on as.teacher_id = t.teacher_id
+        left join users u on t.user_id = u.user_id
+        where as.course_id = #{courseId}
+        order by as.create_time desc
+    </select>
+
+    <select id="selectActiveByCourseId" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from attendance_session
+        where course_id = #{courseId}
+          and status = 0
+        order by create_time desc
+        limit 1
+    </select>
+
+    <select id="selectLatestByCourseId" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from attendance_session
+        where course_id = #{courseId}
+        order by create_time desc
+        limit 1
+    </select>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+        delete from attendance_session
+        where session_id = #{sessionId,jdbcType=INTEGER}
+    </delete>
+
+    <insert id="insert" parameterType="com.gxjy.entity.AttendanceSession" useGeneratedKeys="true" keyProperty="sessionId">
+        insert into attendance_session (course_id, teacher_id, session_type, checkin_type,
+        longitude, latitude, range_meters, start_time, end_time, actual_end_time, qr_code,
+        total_count, present_count, absent_count, late_count, leave_count, status, create_time, update_time)
+        values (#{courseId,jdbcType=INTEGER}, #{teacherId,jdbcType=INTEGER}, #{sessionType,jdbcType=VARCHAR},
+        #{checkinType,jdbcType=VARCHAR}, #{longitude,jdbcType=VARCHAR}, #{latitude,jdbcType=VARCHAR},
+        #{rangeMeters,jdbcType=INTEGER}, #{startTime,jdbcType=TIMESTAMP}, #{endTime,jdbcType=TIMESTAMP},
+        #{actualEndTime,jdbcType=TIMESTAMP}, #{qrCode,jdbcType=VARCHAR}, #{totalCount,jdbcType=INTEGER},
+        #{presentCount,jdbcType=INTEGER}, #{absentCount,jdbcType=INTEGER}, #{lateCount,jdbcType=INTEGER},
+        #{leaveCount,jdbcType=INTEGER}, #{status,jdbcType=TINYINT}, #{createTime,jdbcType=TIMESTAMP},
+        #{updateTime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <insert id="insertSelective" parameterType="com.gxjy.entity.AttendanceSession" useGeneratedKeys="true" keyProperty="sessionId">
+        insert into attendance_session
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">
+                course_id,
+            </if>
+            <if test="teacherId != null">
+                teacher_id,
+            </if>
+            <if test="sessionType != null">
+                session_type,
+            </if>
+            <if test="checkinType != null">
+                checkin_type,
+            </if>
+            <if test="longitude != null">
+                longitude,
+            </if>
+            <if test="latitude != null">
+                latitude,
+            </if>
+            <if test="rangeMeters != null">
+                range_meters,
+            </if>
+            <if test="startTime != null">
+                start_time,
+            </if>
+            <if test="endTime != null">
+                end_time,
+            </if>
+            <if test="actualEndTime != null">
+                actual_end_time,
+            </if>
+            <if test="qrCode != null">
+                qr_code,
+            </if>
+            <if test="totalCount != null">
+                total_count,
+            </if>
+            <if test="presentCount != null">
+                present_count,
+            </if>
+            <if test="absentCount != null">
+                absent_count,
+            </if>
+            <if test="lateCount != null">
+                late_count,
+            </if>
+            <if test="leaveCount != null">
+                leave_count,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="updateTime != null">
+                update_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">
+                #{courseId,jdbcType=INTEGER},
+            </if>
+            <if test="teacherId != null">
+                #{teacherId,jdbcType=INTEGER},
+            </if>
+            <if test="sessionType != null">
+                #{sessionType,jdbcType=VARCHAR},
+            </if>
+            <if test="checkinType != null">
+                #{checkinType,jdbcType=VARCHAR},
+            </if>
+            <if test="longitude != null">
+                #{longitude,jdbcType=VARCHAR},
+            </if>
+            <if test="latitude != null">
+                #{latitude,jdbcType=VARCHAR},
+            </if>
+            <if test="rangeMeters != null">
+                #{rangeMeters,jdbcType=INTEGER},
+            </if>
+            <if test="startTime != null">
+                #{startTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="endTime != null">
+                #{endTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="actualEndTime != null">
+                #{actualEndTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="qrCode != null">
+                #{qrCode,jdbcType=VARCHAR},
+            </if>
+            <if test="totalCount != null">
+                #{totalCount,jdbcType=INTEGER},
+            </if>
+            <if test="presentCount != null">
+                #{presentCount,jdbcType=INTEGER},
+            </if>
+            <if test="absentCount != null">
+                #{absentCount,jdbcType=INTEGER},
+            </if>
+            <if test="lateCount != null">
+                #{lateCount,jdbcType=INTEGER},
+            </if>
+            <if test="leaveCount != null">
+                #{leaveCount,jdbcType=INTEGER},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=TINYINT},
+            </if>
+            <if test="createTime != null">
+                #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+        </trim>
+    </insert>
+
+    <update id="updateByPrimaryKeySelective" parameterType="com.gxjy.entity.AttendanceSession">
+        update attendance_session
+        <set>
+            <if test="courseId != null">
+                course_id = #{courseId,jdbcType=INTEGER},
+            </if>
+            <if test="teacherId != null">
+                teacher_id = #{teacherId,jdbcType=INTEGER},
+            </if>
+            <if test="sessionType != null">
+                session_type = #{sessionType,jdbcType=VARCHAR},
+            </if>
+            <if test="checkinType != null">
+                checkin_type = #{checkinType,jdbcType=VARCHAR},
+            </if>
+            <if test="longitude != null">
+                longitude = #{longitude,jdbcType=VARCHAR},
+            </if>
+            <if test="latitude != null">
+                latitude = #{latitude,jdbcType=VARCHAR},
+            </if>
+            <if test="rangeMeters != null">
+                range_meters = #{rangeMeters,jdbcType=INTEGER},
+            </if>
+            <if test="startTime != null">
+                start_time = #{startTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="endTime != null">
+                end_time = #{endTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="actualEndTime != null">
+                actual_end_time = #{actualEndTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="qrCode != null">
+                qr_code = #{qrCode,jdbcType=VARCHAR},
+            </if>
+            <if test="totalCount != null">
+                total_count = #{totalCount,jdbcType=INTEGER},
+            </if>
+            <if test="presentCount != null">
+                present_count = #{presentCount,jdbcType=INTEGER},
+            </if>
+            <if test="absentCount != null">
+                absent_count = #{absentCount,jdbcType=INTEGER},
+            </if>
+            <if test="lateCount != null">
+                late_count = #{lateCount,jdbcType=INTEGER},
+            </if>
+            <if test="leaveCount != null">
+                leave_count = #{leaveCount,jdbcType=INTEGER},
+            </if>
+            <if test="status != null">
+                status = #{status,jdbcType=TINYINT},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+        </set>
+        where session_id = #{sessionId,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.gxjy.entity.AttendanceSession">
+        update attendance_session
+        set course_id = #{courseId,jdbcType=INTEGER},
+            teacher_id = #{teacherId,jdbcType=INTEGER},
+            session_type = #{sessionType,jdbcType=VARCHAR},
+            checkin_type = #{checkinType,jdbcType=VARCHAR},
+            longitude = #{longitude,jdbcType=VARCHAR},
+            latitude = #{latitude,jdbcType=VARCHAR},
+            range_meters = #{rangeMeters,jdbcType=INTEGER},
+            start_time = #{startTime,jdbcType=TIMESTAMP},
+            end_time = #{endTime,jdbcType=TIMESTAMP},
+            actual_end_time = #{actualEndTime,jdbcType=TIMESTAMP},
+            qr_code = #{qrCode,jdbcType=VARCHAR},
+            total_count = #{totalCount,jdbcType=INTEGER},
+            present_count = #{presentCount,jdbcType=INTEGER},
+            absent_count = #{absentCount,jdbcType=INTEGER},
+            late_count = #{lateCount,jdbcType=INTEGER},
+            leave_count = #{leaveCount,jdbcType=INTEGER},
+            status = #{status,jdbcType=TINYINT},
+            update_time = #{updateTime,jdbcType=TIMESTAMP}
+        where session_id = #{sessionId,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateStatus">
+        update attendance_session set status = #{status}, update_time = NOW()
+        where session_id = #{sessionId}
+    </update>
+
+    <update id="updateCounts">
+        update attendance_session 
+        set total_count = #{totalCount},
+            present_count = #{presentCount},
+            absent_count = #{absentCount},
+            late_count = #{lateCount},
+            leave_count = #{leaveCount},
+            update_time = NOW()
+        where session_id = #{sessionId}
+    </update>
+
+    <update id="endSession">
+        update attendance_session 
+        set status = 1, actual_end_time = NOW(), update_time = NOW()
+        where session_id = #{sessionId}
+    </update>
+</mapper>

@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gxjy.dao.ClassroomMapper">
+    <resultMap id="BaseResultMap" type="com.gxjy.entity.Classroom">
+        <id column="classroom_id" jdbcType="INTEGER" property="classroomId"/>
+        <result column="classroom_no" jdbcType="VARCHAR" property="classroomNo"/>
+        <result column="building" jdbcType="VARCHAR" property="building"/>
+        <result column="floor" jdbcType="VARCHAR" property="floor"/>
+        <result column="capacity" jdbcType="INTEGER" property="capacity"/>
+        <result column="equipment_type" jdbcType="VARCHAR" property="equipmentType"/>
+        <result column="description" jdbcType="LONGVARCHAR" property="description"/>
+        <result column="status" jdbcType="TINYINT" property="status"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        classroom_id, classroom_no, building, floor, capacity, equipment_type,
+        description, status, create_time, update_time
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from classroom
+        where classroom_id = #{classroomId,jdbcType=INTEGER}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from classroom
+        order by create_time desc
+    </select>
+
+    <select id="selectByPage" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from classroom
+        <where>
+            <if test="keyword != null and keyword != ''">
+                and (classroom_no like concat('%', #{keyword}, '%')
+                or building like concat('%', #{keyword}, '%')
+                or description like concat('%', #{keyword}, '%'))
+            </if>
+            <if test="building != null and building != ''">
+                and building = #{building}
+            </if>
+            <if test="equipmentType != null and equipmentType != ''">
+                and equipment_type = #{equipmentType}
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+        </where>
+        order by create_time desc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="selectCount" resultType="java.lang.Integer">
+        select count(*)
+        from classroom
+        <where>
+            <if test="keyword != null and keyword != ''">
+                and (classroom_no like concat('%', #{keyword}, '%')
+                or building like concat('%', #{keyword}, '%')
+                or description like concat('%', #{keyword}, '%'))
+            </if>
+            <if test="building != null and building != ''">
+                and building = #{building}
+            </if>
+            <if test="equipmentType != null and equipmentType != ''">
+                and equipment_type = #{equipmentType}
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectByClassroomNo" parameterType="java.lang.String" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from classroom
+        where classroom_no = #{classroomNo,jdbcType=VARCHAR}
+    </select>
+
+    <select id="selectByBuilding" parameterType="java.lang.String" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from classroom
+        where building = #{building,jdbcType=VARCHAR}
+        order by floor, classroom_no
+    </select>
+
+    <select id="selectAvailableByCapacity" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from classroom
+        where status = 1
+        <if test="minCapacity != null">
+            and capacity >= #{minCapacity}
+        </if>
+        order by capacity desc
+    </select>
+
+    <select id="selectAllBuildings" resultType="java.lang.String">
+        select distinct building
+        from classroom
+        where building is not null and building != ''
+        order by building
+    </select>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+        delete from classroom
+        where classroom_id = #{classroomId,jdbcType=INTEGER}
+    </delete>
+
+    <insert id="insert" parameterType="com.gxjy.entity.Classroom" useGeneratedKeys="true" keyProperty="classroomId">
+        insert into classroom (classroom_no, building, floor, capacity, 
+        equipment_type, description, status, create_time, update_time)
+        values (#{classroomNo,jdbcType=VARCHAR}, #{building,jdbcType=VARCHAR}, 
+        #{floor,jdbcType=VARCHAR}, #{capacity,jdbcType=INTEGER}, 
+        #{equipmentType,jdbcType=VARCHAR}, #{description,jdbcType=LONGVARCHAR}, 
+        #{status,jdbcType=TINYINT}, #{createTime,jdbcType=TIMESTAMP}, 
+        #{updateTime,jdbcType=TIMESTAMP})
+    </insert>
+
+    <insert id="insertSelective" parameterType="com.gxjy.entity.Classroom" useGeneratedKeys="true" keyProperty="classroomId">
+        insert into classroom
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="classroomNo != null">
+                classroom_no,
+            </if>
+            <if test="building != null">
+                building,
+            </if>
+            <if test="floor != null">
+                floor,
+            </if>
+            <if test="capacity != null">
+                capacity,
+            </if>
+            <if test="equipmentType != null">
+                equipment_type,
+            </if>
+            <if test="description != null">
+                description,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="updateTime != null">
+                update_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="classroomNo != null">
+                #{classroomNo,jdbcType=VARCHAR},
+            </if>
+            <if test="building != null">
+                #{building,jdbcType=VARCHAR},
+            </if>
+            <if test="floor != null">
+                #{floor,jdbcType=VARCHAR},
+            </if>
+            <if test="capacity != null">
+                #{capacity,jdbcType=INTEGER},
+            </if>
+            <if test="equipmentType != null">
+                #{equipmentType,jdbcType=VARCHAR},
+            </if>
+            <if test="description != null">
+                #{description,jdbcType=LONGVARCHAR},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=TINYINT},
+            </if>
+            <if test="createTime != null">
+                #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+        </trim>
+    </insert>
+
+    <update id="updateByPrimaryKeySelective" parameterType="com.gxjy.entity.Classroom">
+        update classroom
+        <set>
+            <if test="classroomNo != null">
+                classroom_no = #{classroomNo,jdbcType=VARCHAR},
+            </if>
+            <if test="building != null">
+                building = #{building,jdbcType=VARCHAR},
+            </if>
+            <if test="floor != null">
+                floor = #{floor,jdbcType=VARCHAR},
+            </if>
+            <if test="capacity != null">
+                capacity = #{capacity,jdbcType=INTEGER},
+            </if>
+            <if test="equipmentType != null">
+                equipment_type = #{equipmentType,jdbcType=VARCHAR},
+            </if>
+            <if test="description != null">
+                description = #{description,jdbcType=LONGVARCHAR},
+            </if>
+            <if test="status != null">
+                status = #{status,jdbcType=TINYINT},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+        </set>
+        where classroom_id = #{classroomId,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.gxjy.entity.Classroom">
+        update classroom
+        set classroom_no = #{classroomNo,jdbcType=VARCHAR},
+            building = #{building,jdbcType=VARCHAR},
+            floor = #{floor,jdbcType=VARCHAR},
+            capacity = #{capacity,jdbcType=INTEGER},
+            equipment_type = #{equipmentType,jdbcType=VARCHAR},
+            description = #{description,jdbcType=LONGVARCHAR},
+            status = #{status,jdbcType=TINYINT},
+            update_time = #{updateTime,jdbcType=TIMESTAMP}
+        where classroom_id = #{classroomId,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateStatus">
+        update classroom set status = #{status} where classroom_id = #{classroomId}
+    </update>
+</mapper>
